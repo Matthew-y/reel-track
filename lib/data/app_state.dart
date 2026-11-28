@@ -16,9 +16,15 @@ enum NavDirection { forward, back, tab }
 enum SeriesFilter { all, releasing, finished }
 
 class AppState extends ChangeNotifier {
-  AppState(this._prefs) {
+  AppState(this._prefs, {DateTime Function()? now}) : _now = now ?? DateTime.now {
     _restore();
   }
+
+  /// 可注入的时钟：界面上所有「今天 / 明天」都按它算，测试里可以固定
+  final DateTime Function() _now;
+  DateTime get now => _now();
+
+  Timer? _midnightTimer;
 
   static const _storageKey = 'reeltrack.flutter.v1';
 
@@ -85,8 +91,10 @@ class AppState extends ChangeNotifier {
   List<Series> get watching => series.where((s) => s.watch == SeriesWatch.watching).toList();
 
   List<Series> get upcoming {
-    final list = series.where((s) => s.release == ReleaseState.releasing && s.weekday != null).toList();
-    list.sort((a, b) => ((a.weekday! - kToday + 7) % 7).compareTo((b.weekday! - kToday + 7) % 7));
+    final at = now;
+    final list = series.where((s) => nextUpdateDate(s, at) != null).toList();
+    // 按真实的「下次更新时刻」排序，今天的档期会排在明天之前
+    list.sort((a, b) => nextUpdateDate(a, at)!.compareTo(nextUpdateDate(b, at)!));
     return list;
   }
 
@@ -482,6 +490,31 @@ class AppState extends ChangeNotifier {
     reminder = value;
     _persist();
     notifyListeners();
+  }
+
+  /// 时间校准：所有相对文案都是即时算的，这里只需要触发一次重建
+  void refreshClock() => notifyListeners();
+
+  /// 应用启动后调用：跨过零点时自动刷新一次，避免「今天 / 明天」停在昨天
+  void startClock() {
+    _scheduleMidnightRefresh();
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final at = now;
+    final midnight = DateTime(at.year, at.month, at.day + 1);
+    _midnightTimer = Timer(midnight.difference(at) + const Duration(seconds: 1), () {
+      refreshClock();
+      _scheduleMidnightRefresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    themeModeNotifier.dispose();
+    super.dispose();
   }
 
   void showToast(String message) {

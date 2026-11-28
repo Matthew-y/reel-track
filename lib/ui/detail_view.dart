@@ -282,7 +282,7 @@ class _SeriesBody extends StatelessWidget {
               AppKeyValueRow('总集数', '${series.total} 集'),
               if (series.weekday != null) ...[
                 AppKeyValueRow('更新时间', '${weekNames[series.weekday! - 1]} · ${series.time}'),
-                AppKeyValueRow('下次更新', nextUpdateText(series), emphasized: true),
+                AppKeyValueRow('下次更新', nextUpdateText(series, state.now), emphasized: true),
               ],
             ],
           ),

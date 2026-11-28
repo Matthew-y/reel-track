@@ -9,16 +9,41 @@ import 'ui/shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(ReelTrackApp(state: AppState(prefs)));
+  final state = AppState(prefs)..startClock();
+  runApp(ReelTrackApp(state: state));
 }
 
-class ReelTrackApp extends StatelessWidget {
+class ReelTrackApp extends StatefulWidget {
   const ReelTrackApp({super.key, required this.state});
 
   final AppState state;
 
   @override
+  State<ReelTrackApp> createState() => _ReelTrackAppState();
+}
+
+class _ReelTrackAppState extends State<ReelTrackApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// 从后台回来时重新校准「今天」，跨过零点的情况也能纠正
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.state.refreshClock();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     // 只在主题模式变化时重建 MaterialApp，页面内部的重绘交给 AppScope
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: state.themeModeNotifier,

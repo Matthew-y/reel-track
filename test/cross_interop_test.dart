@@ -12,7 +12,7 @@ void main() {
   Future<AppState> emptyStore() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final state = AppState(prefs);
+    final state = AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
     for (final s in List.of(state.series)) {
       state.deleteItem(s.id, isMovie: false);
     }
@@ -67,7 +67,7 @@ void main() {
   test('导出文件写到临时目录，交给 iOS 端读取', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final state = AppState(prefs);
+    final state = AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
     final raw = state.exportBackup();
 
     final dir = Directory('/tmp/cross')..createSync(recursive: true);

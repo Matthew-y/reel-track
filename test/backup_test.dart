@@ -11,7 +11,7 @@ void main() {
   Future<AppState> makeState() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    return AppState(prefs);
+    return AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
   }
 
   test('导出结构与 iOS 版一致（airTime / 版本 / 秒级时间戳）', () async {

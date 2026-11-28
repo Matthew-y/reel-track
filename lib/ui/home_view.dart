@@ -118,7 +118,7 @@ class HomeView extends StatelessWidget {
                     tight: true,
                     title: s.title,
                     subtitle: '${s.kind.label} · 第 ${s.current} 集',
-                    value: nextUpdateText(s),
+                    value: nextUpdateText(s, state.now),
                     onTap: () => state.openSeries(s.id),
                   ),
               ],

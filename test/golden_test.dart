@@ -34,7 +34,7 @@ void main() {
   Future<AppState> makeState({bool dark = false}) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final state = AppState(prefs);
+    final state = AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
     if (dark) {
       state.setFollowSystem(false);
       state.setDark(true);
@@ -152,7 +152,7 @@ void main() {
   test('数据层：完成状态会清空更新排期', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final state = AppState(prefs);
+    final state = AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
     state.openSeries('frieren');
     state.markCompleted('frieren');
     final s = state.seriesById('frieren')!;

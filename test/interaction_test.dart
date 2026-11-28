@@ -24,7 +24,7 @@ void main() {
   Future<(AppState, Widget)> setup() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final state = AppState(prefs);
+    final state = AppState(prefs, now: () => DateTime(2026, 11, 26, 12));
     final app = AppScope(
       state: state,
       child: AnimatedBuilder(

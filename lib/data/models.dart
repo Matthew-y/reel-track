@@ -49,9 +49,6 @@ enum ReleaseState {
 
 const weekNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-/// 以周四为「今天」，用于「今天 / 明天 / 周五」这类相对文案
-const kToday = 4;
-
 class Series {
   Series({
     required this.id,
@@ -255,17 +252,38 @@ class Draft {
       );
 }
 
-/// 「下次更新」的相对文案
-String relativeDay(int? weekday) {
-  if (weekday == null) return '';
-  final d = (weekday - kToday + 7) % 7;
-  if (d == 0) return '今天';
-  if (d == 1) return '明天';
-  if (d == 2) return '后天';
-  return weekNames[weekday - 1];
+/// 下次更新的具体时刻；今天的时间已过就顺延到下周（与 iOS 版一致）
+DateTime? nextUpdateDate(Series s, DateTime now) {
+  if (s.release != ReleaseState.releasing || s.weekday == null || s.time == null) {
+    return null;
+  }
+  final parts = s.time!.split(':');
+  if (parts.length != 2) return null;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (hour == null || minute == null) return null;
+  final airMinutes = hour * 60 + minute;
+
+  final today = now.weekday; // 1 = 周一 … 7 = 周日
+  var delta = (s.weekday! - today + 7) % 7;
+  if (delta == 0 && airMinutes < now.hour * 60 + now.minute) delta = 7;
+
+  final start = DateTime(now.year, now.month, now.day);
+  return start.add(Duration(days: delta, minutes: airMinutes));
 }
 
-String nextUpdateText(Series s) {
-  if (s.weekday == null || s.time == null) return '';
-  return '${relativeDay(s.weekday)} ${s.time}';
+/// 「下次更新」文案：今天 20:00 / 明天 22:00 / 周五 21:00
+String nextUpdateText(Series s, DateTime now) {
+  final date = nextUpdateDate(s, now);
+  if (date == null) return '';
+  final days = DateTime(date.year, date.month, date.day)
+      .difference(DateTime(now.year, now.month, now.day))
+      .inDays;
+  final label = switch (days) {
+    0 => '今天',
+    1 => '明天',
+    2 => '后天',
+    _ => weekNames[s.weekday! - 1],
+  };
+  return '$label ${s.time}';
 }
