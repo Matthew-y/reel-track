@@ -233,7 +233,22 @@ class _SeriesBody extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('${series.current}', style: AppType.bigNum.copyWith(color: t.fg)),
+                      // 集数变化时向上滑入淡出，避免生硬跳变
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween(begin: const Offset(0, 0.18), end: Offset.zero).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                        child: Text(
+                          '${series.current}',
+                          key: ValueKey(series.current),
+                          style: AppType.bigNum.copyWith(color: t.fg),
+                        ),
+                      ),
                       const SizedBox(width: 5),
                       Text(
                         '/ ${series.total}',

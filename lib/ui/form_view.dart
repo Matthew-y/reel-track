@@ -51,7 +51,8 @@ class _FormViewState extends State<FormView> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final d = state.draft!;
+    final d = state.draft;
+    if (d == null) return const SizedBox.shrink();
     final t = context.t;
 
     return Column(

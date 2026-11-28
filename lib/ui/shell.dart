@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
@@ -103,18 +104,48 @@ class AppShell extends StatelessWidget {
                 bottom: false,
                 child: Column(
                   children: [
-                    Expanded(child: AppScope.of(context).view == AppView.time ? _timeHost(context) : _body(context)),
+                    Expanded(
+                      child: PageTransitionSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        reverse: state.direction == NavDirection.back,
+                        transitionBuilder: (child, primary, secondary) {
+                          // 切 Tab 用淡入穿透；进出页面用水平位移，进入从右、返回从左
+                          if (state.direction == NavDirection.tab) {
+                            return FadeThroughTransition(
+                              animation: primary,
+                              secondaryAnimation: secondary,
+                              fillColor: Colors.transparent,
+                              child: child,
+                            );
+                          }
+                          return SharedAxisTransition(
+                            animation: primary,
+                            secondaryAnimation: secondary,
+                            transitionType: SharedAxisTransitionType.horizontal,
+                            fillColor: Colors.transparent,
+                            child: child,
+                          );
+                        },
+                        child: KeyedSubtree(
+                          key: ValueKey(_viewKey(state)),
+                          child: state.view == AppView.time ? _timeHost(context) : _body(context),
+                        ),
+                      ),
+                    ),
                     if (_showsTabBar(state.view)) _TabBar(state: state),
                   ],
                 ),
               ),
             ),
           ),
-          if (state.toast != null) _Toast(message: state.toast!),
+          _ToastLayer(message: state.toast),
         ],
       ),
     );
   }
+
+  String _viewKey(AppState state) =>
+      '${state.view.name}-${state.detailId ?? ''}-${state.isEditing}';
 
   bool _showsTabBar(AppView view) =>
       view == AppView.home || view == AppView.series || view == AppView.movies || view == AppView.profile;
@@ -176,27 +207,61 @@ class _TabBar extends StatelessWidget {
                   onTap: () => state.switchTab(view),
                   builder: (context, hovered, pressed) {
                     final on = view == active;
-                    return SizedBox(
-                      height: 52,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(icon, size: 20, color: on ? t.fg : t.mutedFg),
-                          const SizedBox(height: 3),
-                          Text(
-                            label,
-                            style: AppType.tab.copyWith(
-                              color: on ? t.fg : t.mutedFg,
-                              fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(end: on ? 1 : 0),
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOut,
+                      builder: (context, k, _) => SizedBox(
+                        height: 52,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // 只做颜色过渡，尺寸保持不变（避免选中项图标变大）
+                            Icon(icon, size: 20, color: Color.lerp(t.mutedFg, t.fg, k)),
+                            const SizedBox(height: 3),
+                            Text(
+                              label,
+                              style: AppType.tab.copyWith(
+                                color: Color.lerp(t.mutedFg, t.fg, k),
+                                fontWeight: k > 0.5 ? FontWeight.w600 : FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToastLayer extends StatelessWidget {
+  const _ToastLayer({required this.message});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 62 + MediaQuery.viewPaddingOf(context).bottom + 12,
+      child: IgnorePointer(
+        ignoring: message == null,
+        child: AnimatedSlide(
+          offset: message == null ? const Offset(0, 0.14) : Offset.zero,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: message == null ? 0 : 1,
+            duration: const Duration(milliseconds: 180),
+            child: _Toast(message: message ?? ''),
+          ),
         ),
       ),
     );
@@ -211,12 +276,7 @@ class _Toast extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: 62 + MediaQuery.viewPaddingOf(context).bottom + 12,
-      child: IgnorePointer(
-        child: Container(
+    return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: t.primary,
@@ -235,8 +295,6 @@ class _Toast extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }

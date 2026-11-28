@@ -361,9 +361,14 @@ class AppProgress extends StatelessWidget {
         height: thin ? 4 : 6,
         color: t.muted,
         alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: value.clamp(0, 1),
-          child: Container(color: t.primary),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value.clamp(0, 1)),
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          builder: (context, animated, _) => FractionallySizedBox(
+            widthFactor: animated,
+            child: Container(color: t.primary),
+          ),
         ),
       ),
     );
@@ -737,6 +742,12 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget Function(BuildContext) b
     backgroundColor: t.card,
     isScrollControlled: true,
     useSafeArea: true,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      reverseDuration: Duration(milliseconds: 200),
+      reverseCurve: Curves.easeInCubic,
+    ),
     shape: const RoundedRectangleBorder(borderRadius: Radiuses.sheet),
     builder: (context) {
       final bottom = MediaQuery.viewPaddingOf(context).bottom;
@@ -806,10 +817,14 @@ Future<bool> showAppConfirm(
   bool destructive = false,
 }) async {
   final t = context.t;
-  final result = await showDialog<bool>(
+  final result = await showGeneralDialog<bool>(
     context: context,
+    barrierDismissible: true,
+    barrierLabel: title,
     barrierColor: Colors.black.withValues(alpha: t.isDark ? 0.66 : 0.42),
-    builder: (context) => Dialog(
+    transitionDuration: const Duration(milliseconds: 200),
+    transitionBuilder: appDialogTransition,
+    pageBuilder: (context, _, _) => Dialog(
       backgroundColor: context.t.card,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -859,10 +874,14 @@ Future<void> showAppMessage(
   required String title,
   required String message,
 }) async {
-  await showDialog<void>(
+  await showGeneralDialog<void>(
     context: context,
+    barrierDismissible: true,
+    barrierLabel: title,
     barrierColor: Colors.black.withValues(alpha: context.t.isDark ? 0.66 : 0.42),
-    builder: (context) => Dialog(
+    transitionDuration: const Duration(milliseconds: 200),
+    transitionBuilder: appDialogTransition,
+    pageBuilder: (context, _, _) => Dialog(
       backgroundColor: context.t.card,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -888,6 +907,26 @@ Future<void> showAppMessage(
             ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+/// 对话框统一入场：0.96 → 1 缩放 + 淡入 + 6pt 上移
+Widget appDialogTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondary,
+  Widget child,
+) {
+  final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+  return FadeTransition(
+    opacity: curved,
+    child: SlideTransition(
+      position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.96, end: 1.0).animate(curved),
+        child: child,
       ),
     ),
   );

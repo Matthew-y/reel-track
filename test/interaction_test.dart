@@ -161,6 +161,23 @@ void main() {
     expect(state.view, AppView.profile);
   });
 
+  testWidgets('页面切换会播放过渡动画', (tester) async {
+    final (state, app) = await setup();
+    await pumpAt(tester, app);
+    expect(find.text('我的影视'), findsOneWidget);
+
+    state.openSeries('frieren');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+
+    // 过渡中：新页面已进入，旧页面还在退场
+    expect(find.text('观看进度'), findsOneWidget);
+    expect(find.text('我的影视'), findsOneWidget, reason: '旧页面应在滑动退场');
+
+    await tester.pumpAndSettle();
+    expect(find.text('我的影视'), findsNothing, reason: '过渡结束后旧页面应移除');
+  });
+
   testWidgets('删除时需要二次确认', (tester) async {
     final (state, app) = await setup();
     await pumpAt(tester, app);

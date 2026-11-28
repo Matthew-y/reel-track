@@ -10,6 +10,9 @@ import 'seed.dart';
 
 enum AppView { home, series, movies, profile, detail, form, search, time }
 
+/// 页面切换方向，用于决定入场动画（前进从右滑入，返回从左滑入，切 Tab 淡入）
+enum NavDirection { forward, back, tab }
+
 enum SeriesFilter { all, releasing, finished }
 
 class AppState extends ChangeNotifier {
@@ -35,6 +38,7 @@ class AppState extends ChangeNotifier {
 
   // 导航
   AppView view = AppView.home;
+  NavDirection direction = NavDirection.tab;
   AppView _detailReturn = AppView.home;
   AppView _searchReturn = AppView.home;
   String? detailId;
@@ -100,6 +104,7 @@ class AppState extends ChangeNotifier {
 
   // ── 导航 ──────────────────────────────────────────────
   void switchTab(AppView target) {
+    direction = NavDirection.tab;
     view = target;
     showDone = false;
     query = '';
@@ -113,6 +118,7 @@ class AppState extends ChangeNotifier {
     _detailReturn = view == AppView.search ? _searchReturn : view;
     detailId = id;
     detailIsMovie = false;
+    direction = NavDirection.forward;
     view = AppView.detail;
     notifyListeners();
   }
@@ -121,11 +127,13 @@ class AppState extends ChangeNotifier {
     _detailReturn = view == AppView.search ? _searchReturn : view;
     detailId = id;
     detailIsMovie = true;
+    direction = NavDirection.forward;
     view = AppView.detail;
     notifyListeners();
   }
 
   void back() {
+    direction = NavDirection.back;
     view = _detailReturn;
     detailId = null;
     notifyListeners();
@@ -134,11 +142,13 @@ class AppState extends ChangeNotifier {
   void openSearch() {
     _searchReturn = view;
     query = '';
+    direction = NavDirection.forward;
     view = AppView.search;
     notifyListeners();
   }
 
   void closeSearch() {
+    direction = NavDirection.back;
     view = _searchReturn;
     query = '';
     notifyListeners();
@@ -160,11 +170,13 @@ class AppState extends ChangeNotifier {
       draft = Draft(kind: view == AppView.movies ? MediaKind.movie : MediaKind.anime);
       if (view == AppView.series) draft!.kind = kind;
     }
+    direction = NavDirection.forward;
     view = AppView.form;
     notifyListeners();
   }
 
   void closeForm() {
+    direction = NavDirection.back;
     view = _detailReturn;
     draft = null;
     editingSeriesId = null;
@@ -179,6 +191,7 @@ class AppState extends ChangeNotifier {
     final parts = (d.time).split(':');
     timeHour = int.tryParse(parts.first) ?? 20;
     timeMinute = int.tryParse(parts.last) ?? 0;
+    direction = NavDirection.forward;
     view = AppView.time;
     notifyListeners();
   }
@@ -193,6 +206,7 @@ class AppState extends ChangeNotifier {
       d.weekday = timeWeekday;
       d.time = '${timeHour.toString().padLeft(2, '0')}:${timeMinute.toString().padLeft(2, '0')}';
     }
+    direction = NavDirection.back;
     view = AppView.form;
     notifyListeners();
   }
@@ -364,9 +378,8 @@ class AppState extends ChangeNotifier {
       detailIsMovie = false;
       _detailReturn = AppView.home;
     }
-    draft = null;
-    editingSeriesId = null;
-    editingMovieId = null;
+    // 保留 draft：页面退场动画期间表单还要继续渲染，下次 openForm 会覆盖
+    direction = NavDirection.forward;
     view = AppView.detail;
     notifyListeners();
   }
