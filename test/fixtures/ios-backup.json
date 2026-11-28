@@ -1,0 +1,194 @@
+{
+  "app" : "ReelTrack",
+  "exportedAt" : "2026-11-28T10:25:38Z",
+  "movies" : [
+    {
+      "id" : "dune2",
+      "rating" : 0,
+      "runtime" : 166,
+      "title" : "沙丘：第二部",
+      "watch" : "planned",
+      "year" : 2024
+    },
+    {
+      "id" : "oppenheimer",
+      "rating" : 0,
+      "runtime" : 180,
+      "title" : "奥本海默",
+      "watch" : "planned",
+      "year" : 2023
+    },
+    {
+      "id" : "walle",
+      "rating" : 0,
+      "runtime" : 98,
+      "title" : "机器人总动员",
+      "watch" : "planned",
+      "year" : 2008
+    },
+    {
+      "id" : "drive",
+      "rating" : 0,
+      "runtime" : 179,
+      "title" : "驾驶我的车",
+      "watch" : "planned",
+      "year" : 2021
+    },
+    {
+      "id" : "interstellar",
+      "rating" : 5,
+      "runtime" : 169,
+      "title" : "星际穿越",
+      "watch" : "seen",
+      "year" : 2014
+    },
+    {
+      "id" : "spiderverse",
+      "rating" : 4.5,
+      "runtime" : 140,
+      "title" : "蜘蛛侠：纵横宇宙",
+      "watch" : "seen",
+      "year" : 2023
+    },
+    {
+      "id" : "triangle",
+      "rating" : 3.5,
+      "runtime" : 149,
+      "title" : "悲情三角",
+      "watch" : "seen",
+      "year" : 2022
+    }
+  ],
+  "series" : [
+    {
+      "airTime" : "20:00",
+      "current" : 12,
+      "id" : "frieren",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "releasing",
+      "title" : "葬送的芙莉莲",
+      "total" : 28,
+      "watch" : "watching",
+      "weekday" : 5,
+      "year" : 2023
+    },
+    {
+      "airTime" : "22:00",
+      "current" : 20,
+      "id" : "kusuriya",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "releasing",
+      "title" : "药屋少女的呢喃",
+      "total" : 24,
+      "watch" : "watching",
+      "weekday" : 6,
+      "year" : 2023
+    },
+    {
+      "current" : 18,
+      "id" : "jujutsu",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "finished",
+      "title" : "咒术回战 第二季",
+      "total" : 23,
+      "watch" : "watching",
+      "year" : 2023
+    },
+    {
+      "current" : 0,
+      "id" : "dungeon",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "finished",
+      "title" : "迷宫饭",
+      "total" : 24,
+      "watch" : "planned",
+      "year" : 2024
+    },
+    {
+      "current" : 12,
+      "id" : "bocchi",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "finished",
+      "title" : "孤独摇滚！",
+      "total" : 12,
+      "watch" : "completed",
+      "year" : 2022
+    },
+    {
+      "current" : 12,
+      "id" : "spy",
+      "kind" : "anime",
+      "note" : "",
+      "release" : "finished",
+      "title" : "SPY×FAMILY 第二季",
+      "total" : 12,
+      "watch" : "completed",
+      "year" : 2023
+    },
+    {
+      "airTime" : "21:00",
+      "current" : 4,
+      "id" : "tlou",
+      "kind" : "tv",
+      "note" : "",
+      "release" : "releasing",
+      "title" : "最后生还者 第二季",
+      "total" : 7,
+      "watch" : "watching",
+      "weekday" : 1,
+      "year" : 2025
+    },
+    {
+      "airTime" : "21:30",
+      "current" : 7,
+      "id" : "bear",
+      "kind" : "tv",
+      "note" : "",
+      "release" : "releasing",
+      "title" : "熊家餐馆 第三季",
+      "total" : 10,
+      "watch" : "watching",
+      "weekday" : 4,
+      "year" : 2024
+    },
+    {
+      "current" : 6,
+      "id" : "succession",
+      "kind" : "tv",
+      "note" : "",
+      "release" : "finished",
+      "title" : "继承之战 第四季",
+      "total" : 10,
+      "watch" : "watching",
+      "year" : 2023
+    },
+    {
+      "current" : 0,
+      "id" : "silo",
+      "kind" : "tv",
+      "note" : "",
+      "release" : "finished",
+      "title" : "羊毛战记",
+      "total" : 10,
+      "watch" : "planned",
+      "year" : 2023
+    },
+    {
+      "current" : 10,
+      "id" : "shogun",
+      "kind" : "tv",
+      "note" : "",
+      "release" : "finished",
+      "title" : "幕府将军",
+      "total" : 10,
+      "watch" : "completed",
+      "year" : 2024
+    }
+  ],
+  "version" : 1
+}
