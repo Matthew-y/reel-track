@@ -5,7 +5,9 @@
 
 FLUTTER_DIR := apps/flutter
 SWIFT_DIR   := apps/swift-ios
-SIM         ?= platform=iOS Simulator,name=iPhone 16 Pro
+# 本机只装了 iOS 18.6 运行时；不写 OS 时 xcodebuild 会去找 latest(26.x) 从而匹配失败。
+# 换设备：make ios-test SIM='platform=iOS Simulator,name=iPhone 16e,OS=18.6'
+SIM         ?= platform=iOS Simulator,name=iPhone 16 Pro,OS=18.6
 DD          := build/DerivedData
 SWIFTFLAGS  := OTHER_SWIFT_FLAGS="-disable-sandbox"
 
