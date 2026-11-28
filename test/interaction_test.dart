@@ -178,6 +178,66 @@ void main() {
     expect(find.text('我的影视'), findsNothing, reason: '过渡结束后旧页面应移除');
   });
 
+  testWidgets('系统返回：详情回列表、表单回上一级', (tester) async {
+    final (state, app) = await setup();
+    await pumpAt(tester, app);
+
+    state.openSeries('frieren');
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.detail);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.home, reason: '详情页的系统返回应回到列表，而不是退出 App');
+    expect(state.detailId, isNull);
+
+    state.openForm();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.form);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.home, reason: '表单的系统返回应回到上一级');
+    expect(state.draft, isNull);
+
+    // 根级 Tab 允许退出：PopScope 不应拦截
+    final popScope = tester.widgetList(find.byWidgetPredicate((w) => w is PopScope)).first as PopScope;
+    expect(popScope.canPop, isTrue);
+  });
+
+  testWidgets('系统返回：更新时间只退回表单并保留草稿', (tester) async {
+    final (state, app) = await setup();
+    await pumpAt(tester, app);
+
+    state.openForm();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '草稿作品');
+    await tester.pumpAndSettle();
+    state.openTime();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.time);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(state.view, AppView.form, reason: '时间页返回应回到表单');
+    expect(state.draft!.title, '草稿作品', reason: '返回不应丢掉已填内容');
+  });
+
+  testWidgets('系统返回：搜索回原页面', (tester) async {
+    final (state, app) = await setup();
+    await pumpAt(tester, app);
+
+    state.openSearch();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.search);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.home);
+    expect(state.query, isEmpty);
+  });
+
   testWidgets('删除时需要二次确认', (tester) async {
     final (state, app) = await setup();
     await pumpAt(tester, app);

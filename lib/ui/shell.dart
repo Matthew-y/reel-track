@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../theme/tokens.dart';
 import 'widgets.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'detail_view.dart';
 import 'form_view.dart';
 import 'home_view.dart';
@@ -16,7 +18,13 @@ import 'time_view.dart';
 
 /// 顶栏：大标题 / 小标题 + 左右动作
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({super.key, required this.title, this.small = false, this.leading, this.actions = const []});
+  const AppTopBar({
+    super.key,
+    required this.title,
+    this.small = false,
+    this.leading,
+    this.actions = const [],
+  });
 
   final String title;
   final bool small;
@@ -37,7 +45,9 @@ class AppTopBar extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: (small ? AppType.listTitle : AppType.pageTitle).copyWith(color: t.fg),
+              style: (small ? AppType.listTitle : AppType.pageTitle).copyWith(
+                color: t.fg,
+              ),
             ),
           ),
           if (actions.isNotEmpty) ...[
@@ -52,7 +62,12 @@ class AppTopBar extends StatelessWidget {
 
 /// 页面骨架：顶栏 + 可滚动内容（左右 16，下 24）
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.topBar, required this.child, this.padded = true});
+  const AppPage({
+    super.key,
+    required this.topBar,
+    required this.child,
+    this.padded = true,
+  });
 
   final Widget topBar;
   final Widget child;
@@ -65,7 +80,12 @@ class AppPage extends StatelessWidget {
         topBar,
         Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(padded ? 16 : 0, 2, padded ? 16 : 0, 24),
+            padding: EdgeInsets.fromLTRB(
+              padded ? 16 : 0,
+              2,
+              padded ? 16 : 0,
+              24,
+            ),
             child: child,
           ),
         ),
@@ -86,73 +106,112 @@ class AppShell extends StatelessWidget {
     final t = context.t;
     final wide = MediaQuery.sizeOf(context).width > maxContentWidth + 120;
 
-    return Scaffold(
-      backgroundColor: wide ? t.bgSubtle : t.bgSubtle,
-      body: Stack(
-        children: [
-          Center(
-            child: Container(
-              width: wide ? maxContentWidth : double.infinity,
-              decoration: wide
-                  ? BoxDecoration(
-                      color: t.bgSubtle,
-                      border: Border.symmetric(vertical: BorderSide(color: t.border)),
-                    )
-                  : null,
-              // 顶部让出状态栏 / 刘海，底部由 Tab bar 自己处理安全区
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: PageTransitionSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        reverse: state.direction == NavDirection.back,
-                        transitionBuilder: (child, primary, secondary) {
-                          // 切 Tab 用淡入穿透；进出页面用水平位移，进入从右、返回从左
-                          if (state.direction == NavDirection.tab) {
-                            return FadeThroughTransition(
+    // 安卓系统返回：二级页面回上一级，根级 Tab 才允许退出
+    return PopScope(
+      canPop: !_canSystemBack(state),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleSystemBack(state);
+      },
+      child: Scaffold(
+        backgroundColor: wide ? t.bgSubtle : t.bgSubtle,
+        body: Stack(
+          children: [
+            Center(
+              child: Container(
+                width: wide ? maxContentWidth : double.infinity,
+                decoration: wide
+                    ? BoxDecoration(
+                        color: t.bgSubtle,
+                        border: Border.symmetric(
+                          vertical: BorderSide(color: t.border),
+                        ),
+                      )
+                    : null,
+                // 顶部让出状态栏 / 刘海，底部由 Tab bar 自己处理安全区
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: PageTransitionSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          reverse: state.direction == NavDirection.back,
+                          transitionBuilder: (child, primary, secondary) {
+                            // 切 Tab 用淡入穿透；进出页面用水平位移，进入从右、返回从左
+                            if (state.direction == NavDirection.tab) {
+                              return FadeThroughTransition(
+                                animation: primary,
+                                secondaryAnimation: secondary,
+                                fillColor: Colors.transparent,
+                                child: child,
+                              );
+                            }
+                            return SharedAxisTransition(
                               animation: primary,
                               secondaryAnimation: secondary,
+                              transitionType:
+                                  SharedAxisTransitionType.horizontal,
                               fillColor: Colors.transparent,
                               child: child,
                             );
-                          }
-                          return SharedAxisTransition(
-                            animation: primary,
-                            secondaryAnimation: secondary,
-                            transitionType: SharedAxisTransitionType.horizontal,
-                            fillColor: Colors.transparent,
-                            child: child,
-                          );
-                        },
-                        child: KeyedSubtree(
-                          key: ValueKey(_viewKey(state)),
-                          child: state.view == AppView.time ? _timeHost(context) : _body(context),
+                          },
+                          child: KeyedSubtree(
+                            key: ValueKey(_viewKey(state)),
+                            child: state.view == AppView.time
+                                ? _timeHost(context)
+                                : _body(context),
+                          ),
                         ),
                       ),
-                    ),
-                    if (_showsTabBar(state.view)) _TabBar(state: state),
-                  ],
+                      if (_showsTabBar(state.view)) _TabBar(state: state),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          _ToastLayer(message: state.toast),
-        ],
+            _ToastLayer(message: state.toast),
+          ],
+        ),
       ),
     );
+  }
+
+  /// 是否处于「有上一级可以回」的二级页面
+  bool _canSystemBack(AppState state) => switch (state.view) {
+    AppView.detail || AppView.form || AppView.time || AppView.search => true,
+    _ => false,
+  };
+
+  void _handleSystemBack(AppState state) {
+    switch (state.view) {
+      case AppView.detail:
+        state.back();
+      case AppView.form:
+        state.closeForm();
+      case AppView.time:
+        // 更新时间是表单里的一层，返回只取消这次编辑
+        state.cancelTime();
+      case AppView.search:
+        state.closeSearch();
+      default:
+        break;
+    }
   }
 
   String _viewKey(AppState state) =>
       '${state.view.name}-${state.detailId ?? ''}-${state.isEditing}';
 
   bool _showsTabBar(AppView view) =>
-      view == AppView.home || view == AppView.series || view == AppView.movies || view == AppView.profile;
+      view == AppView.home ||
+      view == AppView.series ||
+      view == AppView.movies ||
+      view == AppView.profile;
 
   Widget _timeHost(BuildContext context) => _viewFor(context, AppView.time);
 
-  Widget _body(BuildContext context) => _viewFor(context, AppScope.of(context).view);
+  Widget _body(BuildContext context) =>
+      _viewFor(context, AppScope.of(context).view);
 
   Widget _viewFor(BuildContext context, AppView view) {
     switch (view) {
@@ -217,13 +276,19 @@ class _TabBar extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             // 只做颜色过渡，尺寸保持不变（避免选中项图标变大）
-                            Icon(icon, size: 20, color: Color.lerp(t.mutedFg, t.fg, k)),
+                            Icon(
+                              icon,
+                              size: 20,
+                              color: Color.lerp(t.mutedFg, t.fg, k),
+                            ),
                             const SizedBox(height: 3),
                             Text(
                               label,
                               style: AppType.tab.copyWith(
                                 color: Color.lerp(t.mutedFg, t.fg, k),
-                                fontWeight: k > 0.5 ? FontWeight.w600 : FontWeight.w500,
+                                fontWeight: k > 0.5
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
                               ),
                             ),
                           ],
@@ -277,24 +342,27 @@ class _Toast extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: t.primary,
-            borderRadius: Radiuses.r3,
-            boxShadow: t.shadowMd,
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check, size: 15, color: t.primaryFg),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  message,
-                  style: AppType.sub.copyWith(color: t.primaryFg, fontWeight: FontWeight.w500),
-                ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: t.primary,
+        borderRadius: Radiuses.r3,
+        boxShadow: t.shadowMd,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check, size: 15, color: t.primaryFg),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppType.sub.copyWith(
+                color: t.primaryFg,
+                fontWeight: FontWeight.w500,
               ),
-            ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
   }
 }
