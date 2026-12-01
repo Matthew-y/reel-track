@@ -1,0 +1,2520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReelTrack · Jetpack Compose / Material 3 界面规范</title>
+<style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+/* ══════════════════════════════════════════════════════════════
+   1. Material 3 颜色角色（浅 / 深两套，直接对应 Compose ColorScheme）
+   ══════════════════════════════════════════════════════════════ */
+.m3-light {
+  --primary: #3f5687;
+  --on-primary: #ffffff;
+  --primary-container: #dae2ff;
+  --on-primary-container: #001849;
+
+  --secondary: #5a5f71;
+  --on-secondary: #ffffff;
+  --secondary-container: #dee2f2;
+  --on-secondary-container: #171b28;
+
+  --tertiary: #7a5900;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ffdea6;
+  --on-tertiary-container: #261900;
+
+  --surface: #fbf8ff;
+  --on-surface: #1a1b21;
+  --surface-variant: #e2e1ec;
+  --on-surface-variant: #45464f;
+
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f5f2fa;
+  --surface-container: #efedf6;
+  --surface-container-high: #e9e7f0;
+  --surface-container-highest: #e3e1ea;
+
+  --outline: #757680;
+  --outline-variant: #c5c6d0;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+  --error-soft: rgba(186, 26, 26, .08);
+
+  --inverse-surface: #2f3038;
+  --inverse-on-surface: #f1f0f9;
+
+  --st-finished-bg: #c6ebd3;
+  --st-finished-fg: #0e3f23;
+
+  --scrim: rgba(20, 18, 28, .34);
+  --snack-shadow: 0 4px 10px rgba(0, 0, 0, .18);
+  --phone-screen-bg: #fbf8ff;
+  --phone-system-fg: #1a1b21;
+}
+
+.m3-dark {
+  --primary: #b4c5ff;
+  --on-primary: #0b2c6b;
+  --primary-container: #2a4585;
+  --on-primary-container: #dae2ff;
+
+  --secondary: #c2c5dd;
+  --on-secondary: #2c2f42;
+  --secondary-container: #424659;
+  --on-secondary-container: #dee2f2;
+
+  --tertiary: #e8c46e;
+  --on-tertiary: #402d00;
+  --tertiary-container: #5c4300;
+  --on-tertiary-container: #ffdea6;
+
+  --surface: #121318;
+  --on-surface: #e4e1e9;
+  --surface-variant: #45464f;
+  --on-surface-variant: #c5c6d0;
+
+  --surface-container-lowest: #0c0d12;
+  --surface-container-low: #1a1b21;
+  --surface-container: #1e1f25;
+  --surface-container-high: #282a30;
+  --surface-container-highest: #33353b;
+
+  --outline: #8f909a;
+  --outline-variant: #45464f;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --error-soft: rgba(255, 180, 171, .12);
+
+  --inverse-surface: #e4e1e9;
+  --inverse-on-surface: #31303a;
+
+  --st-finished-bg: #1b4b2e;
+  --st-finished-fg: #a6dcb9;
+
+  --scrim: rgba(0, 0, 0, .58);
+  --snack-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+  --phone-screen-bg: #121318;
+  --phone-system-fg: #e4e1e9;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   2. 文档外壳
+   ══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #e9e7ee;
+  color: #191a1f;
+  font-family: Roboto, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.doc { max-width: 1240px; margin: 0 auto; padding: 64px 32px 120px; }
+
+.doc-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: .16em;
+  text-transform: uppercase; color: #5c5e68;
+}
+.doc-eyebrow::before { content: ""; width: 24px; height: 1px; background: #5c5e68; opacity: .55; }
+.doc h1 {
+  margin: 18px 0 0; font-size: 40px; line-height: 1.12;
+  letter-spacing: -.035em; font-weight: 600; max-width: 24ch;
+}
+.doc h1 small {
+  display: block; margin-top: 10px; font-size: 15px; font-weight: 500;
+  letter-spacing: .01em; color: #5c5e68;
+}
+.doc-lede {
+  margin: 20px 0 0; max-width: 68ch; font-size: 16px;
+  line-height: 1.7; color: #3d3f48;
+}
+.doc-lede strong { font-weight: 600; color: #191a1f; }
+.doc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.doc-meta span {
+  font-size: 12px; padding: 6px 12px; border-radius: 8px;
+  border: 1px solid #d9d7e0; background: #f7f5fb; color: #464851;
+}
+.doc-meta b { font-weight: 600; color: #191a1f; }
+
+.spec { margin-top: 80px; }
+.spec-hd {
+  display: flex; align-items: baseline; gap: 12px;
+  padding-bottom: 14px; border-bottom: 1px solid #d9d7e0;
+}
+.spec-num {
+  font-size: 12px; font-weight: 600; color: #6a6c76;
+  font-variant-numeric: tabular-nums; letter-spacing: .06em;
+}
+.spec-hd h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.015em; }
+.spec-hd p { margin: 0 0 0 auto; font-size: 13px; color: #6a6c76; }
+.spec-note { margin: 18px 0 0; max-width: 74ch; font-size: 14px; color: #3d3f48; line-height: 1.7; }
+.spec-note code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px; padding: 2px 5px; border-radius: 4px;
+  background: #e3e0ec; color: #191a1f;
+}
+
+/* 色板 */
+.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 12px; margin-top: 24px; }
+.sw { border: 1px solid #d9d7e0; border-radius: 12px; overflow: hidden; background: #fff; }
+.sw-pair { display: grid; grid-template-columns: 1fr 1fr; height: 60px; }
+.sw-pair span { display: block; }
+.sw-bd { padding: 10px 12px 12px; }
+.sw-bd b { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; font-weight: 600; }
+.sw-bd i { display: block; font-style: normal; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; color: #6a6c76; margin-top: 3px; }
+.sw-bd em { display: block; font-style: normal; font-size: 12px; color: #3d3f48; margin-top: 8px; line-height: 1.45; }
+.sw-bd em span { display: block; color: #6a6c76; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; margin-top: 2px; }
+
+/* 表面层级条 */
+.tier-wrap { margin-top: 24px; display: grid; gap: 10px; }
+.tier-row { display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.tier-row > b { align-self: center; font-size: 11px; font-weight: 600; color: #6a6c76; }
+.tier {
+  border-radius: 10px; border: 1px solid rgba(0,0,0,.06);
+  padding: 10px; min-height: 74px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.tier span { font-size: 11px; font-weight: 600; }
+.tier i { font-style: normal; font-family: ui-monospace, Menlo, monospace; font-size: 10px; opacity: .78; }
+
+/* 规格表 */
+.spec-list { border: 1px solid #d9d7e0; border-radius: 12px; overflow: hidden; margin-top: 24px; background: #fff; }
+.spec-row {
+  display: grid; grid-template-columns: 136px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px; padding: 13px 16px; font-size: 13px; align-items: baseline;
+}
+.spec-row + .spec-row { border-top: 1px solid #e6e3ee; }
+.spec-row.head { background: #f7f5fb; font-size: 11px; font-weight: 600; color: #6a6c76; letter-spacing: .05em; text-transform: uppercase; }
+.spec-row > :first-child { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #191a1f; font-weight: 500; }
+.spec-row span.v { font-variant-numeric: tabular-nums; color: #3d3f48; }
+.spec-row span.v b { font-weight: 600; color: #191a1f; }
+
+/* 组件卡 */
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 16px; margin-top: 24px; align-items: start; }
+.comp { border: 1px solid #d9d7e0; border-radius: 16px; background: #fff; padding: 18px; }
+.comp-hd { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.comp-hd h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.comp-hd span { margin-left: auto; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #6a6c76; white-space: nowrap; }
+.comp-demo {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  padding: 20px 16px; border-radius: 12px;
+  background: #f6f4fa; border: 1px solid #e6e3ee;
+}
+.comp-demo.col { flex-direction: column; align-items: stretch; }
+.comp-note { margin: 13px 0 0; font-size: 12px; line-height: 1.65; color: #6a6c76; }
+.comp-note code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #191a1f; background: #e6e3ee; padding: 1px 4px; border-radius: 4px; }
+
+/* 文档里的示例作用域 */
+.m3-scope { background: var(--surface); color: var(--on-surface); border-radius: 12px; }
+
+/* ══════════════════════════════════════════════════════════════
+   3. Material 3 组件（文档与手机内共用，靠颜色角色换肤）
+   ══════════════════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 24px;
+  border: 1px solid transparent; border-radius: 20px;
+  background: none; color: var(--primary);
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: filter .15s, background-color .15s, border-color .15s, box-shadow .15s;
+}
+.btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.btn:disabled { opacity: .38; pointer-events: none; }
+.btn-filled { background: var(--primary); color: var(--on-primary); }
+.btn-filled:hover { filter: brightness(1.1); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-tonal:hover { filter: brightness(1.04); }
+.btn-outlined { border-color: var(--outline); color: var(--primary); }
+.btn-outlined:hover { background: var(--primary-container); }
+.btn-text { color: var(--primary); padding: 0 12px; }
+.btn-text:hover { background: var(--primary-container); }
+.btn-elevated {
+  background: var(--surface-container-low); color: var(--primary);
+  box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15);
+}
+.btn-elevated:hover { background: var(--surface-container); }
+.btn-sm { height: 40px; padding: 0 16px; font-size: 14px; }
+.btn-lg { height: 48px; font-size: 15px; }
+.btn-block { width: 100%; }
+.btn-error { color: var(--error); background: none; }
+.btn-error:hover { background: var(--error-soft); }
+.btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; flex: none; padding: 0;
+  border: none; border-radius: 50%; background: none; color: var(--on-surface-variant);
+  cursor: pointer; transition: background-color .15s;
+}
+.btn-icon:hover { background: var(--surface-container-high); }
+.btn-icon:focus-visible { outline: 3px solid var(--primary); outline-offset: -1px; }
+
+.fab {
+  position: absolute; right: 16px; bottom: 124px; z-index: 5;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 56px; height: 56px; padding: 0;
+  border: none; border-radius: 16px;
+  background: var(--primary-container); color: var(--on-primary-container);
+  box-shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3);
+  cursor: pointer; transition: filter .15s, transform .12s;
+}
+.fab:hover { filter: brightness(1.06); }
+.fab:active { transform: scale(.96); }
+.fab:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 8px;
+  border-radius: 8px; font-size: 12px; font-weight: 500; line-height: 1;
+  white-space: nowrap;
+}
+.badge-releasing { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+.badge-finished  { background: var(--st-finished-bg);  color: var(--st-finished-fg); }
+.badge-planned   { background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.badge-watching  { background: var(--primary-container); color: var(--on-primary-container); }
+.badge-neutral   { background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.badge-outline   { border: 1px solid var(--outline-variant); color: var(--on-surface-variant); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--outline-variant); border-radius: 8px;
+  background: none; color: var(--on-surface-variant);
+  font-family: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.chip:hover { background: var(--surface-container-high); }
+.chip[aria-pressed="true"] {
+  background: var(--secondary-container); color: var(--on-secondary-container);
+  border-color: transparent;
+}
+.chip:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+.chip .chip-check { display: none; }
+.chip[aria-pressed="true"] .chip-check { display: inline-flex; }
+
+.mseg {
+  display: flex; align-items: center; gap: 4px;
+  height: 48px; padding: 4px;
+  border: none; border-radius: 999px;
+  background: var(--surface-container-highest);
+}
+.mseg button {
+  flex: 1 1 0; min-width: 0; height: 40px; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: 999px;
+  background: none; color: var(--on-surface-variant);
+  font-family: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color .18s, color .18s, box-shadow .18s;
+}
+.mseg button:hover { background: var(--surface-container-high); }
+.mseg button[aria-selected="true"] {
+  background: var(--surface-container-lowest); color: var(--on-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .16);
+}
+.mseg button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.mseg .seg-check { display: none; }
+.mseg button[aria-selected="true"] .seg-check { display: inline-flex; }
+
+.msw {
+  position: relative; flex: none; width: 52px; height: 32px; padding: 0;
+  border: 2px solid var(--outline); border-radius: 16px;
+  background: var(--surface-container-highest); cursor: pointer;
+  transition: background-color .18s, border-color .18s;
+}
+.msw::after {
+  content: ""; position: absolute; top: 50%; left: 6px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--outline); transform: translateY(-50%);
+  transition: left .18s, width .18s, height .18s, background-color .18s;
+}
+.msw[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+.msw[aria-checked="true"]::after { left: 22px; width: 24px; height: 24px; background: var(--on-primary); }
+.msw:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.msw:disabled { opacity: .38; cursor: not-allowed; }
+
+.prog { display: block; height: 4px; border-radius: 2px; background: var(--surface-container-highest); overflow: hidden; }
+.prog i { display: block; height: 100%; border-radius: 2px; background: var(--primary); }
+
+.card { background: var(--surface-container); border-radius: 12px; overflow: hidden; }
+.card.outlined { background: var(--surface); border: 1px solid var(--outline-variant); }
+.card.pad { padding: 16px; }
+.list > * + * { border-top: 1px solid var(--outline-variant); }
+.card > * + .list { border-top: 1px solid var(--outline-variant); }
+
+.mrow {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 14px 16px;
+  background: none; border: none; text-align: left;
+  font-family: inherit; color: var(--on-surface);
+}
+button.mrow { cursor: pointer; transition: background-color .15s; }
+button.mrow:hover { background: var(--surface-container-high); }
+button.mrow:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.mrow-tight { padding: 10px 16px; }
+
+.r-title { display: block; font-size: 16px; font-weight: 500; letter-spacing: -.005em; line-height: 1.35; color: var(--on-surface); }
+.r-sub { display: block; font-size: 13px; color: var(--on-surface-variant); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.r-val { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+.r-meta { font-size: 13px; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.r-num { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--on-surface); }
+.chev { color: var(--on-surface-variant); display: flex; flex: none; }
+
+/* 手机屏骨架 */
+.app { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); color: var(--on-surface); }
+.topbar { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 8px 8px 8px 4px; background: var(--surface); }
+.topbar h1 {
+  flex: 1; min-width: 0; margin: 0; padding-left: 8px;
+  font-size: 22px; font-weight: 600; letter-spacing: -.015em; line-height: 1.25;
+  color: var(--on-surface);
+}
+.topbar h1.sm { font-size: 22px; letter-spacing: -.015em; }
+.topbar-actions { display: flex; align-items: center; gap: 0; flex: none; margin-left: auto; }
+.topbar .btn-text { margin-right: 4px; }
+
+.app-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; scrollbar-width: none; }
+.app-scroll::-webkit-scrollbar { display: none; }
+.app-scroll > * { flex: none; }
+.screen-pad { padding: 8px 16px 28px; }
+
+.navbar {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  height: 108px; padding: 0 0 28px;
+  background: var(--surface-container);
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; height: 80px; border: none; background: none;
+  color: var(--on-surface-variant);
+  font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: .01em;
+  cursor: pointer; transition: color .15s;
+}
+.nav-pill {
+  display: flex; align-items: center; justify-content: center;
+  width: 64px; height: 32px; border-radius: 16px;
+  transition: background-color .18s;
+}
+.nav-item[aria-current="page"] { color: var(--on-surface); font-weight: 500; }
+.nav-item[aria-current="page"] .nav-pill { background: var(--secondary-container); color: var(--on-secondary-container); }
+.nav-item:focus-visible { outline: 3px solid var(--primary); outline-offset: -5px; border-radius: 12px; }
+
+.msec { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; }
+.msec h2 { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: .015em; color: var(--on-surface-variant); }
+.msec .count { font-size: 12px; font-weight: 500; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.msec .link { margin-left: auto; padding: 4px 8px; border: none; border-radius: 8px; background: none; color: var(--primary); font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.msec .link:hover { background: var(--surface-container-high); }
+
+.statgrid { display: grid; grid-template-columns: repeat(4, 1fr); }
+.statgrid > div { padding: 16px 6px 14px; text-align: center; }
+.statgrid > div + div { border-left: 1px solid var(--outline-variant); }
+.statgrid b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+.statgrid span { display: block; margin-top: 3px; font-size: 11px; color: var(--on-surface-variant); }
+
+.detail-title { margin: 10px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; color: var(--on-surface); }
+.lbl { font-size: 12px; font-weight: 600; color: var(--on-surface-variant); letter-spacing: .04em; }
+
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stepBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; flex: none;
+  border: none; border-radius: 50%;
+  background: var(--secondary-container); color: var(--on-secondary-container);
+  cursor: pointer; transition: filter .15s, transform .12s;
+}
+.stepBtn:hover { filter: brightness(1.04); }
+.stepBtn:active { transform: scale(.95); }
+.stepBtn:disabled { background: var(--surface-container-highest); color: var(--on-surface-variant); opacity: .38; pointer-events: none; }
+.stepBtn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.big-num { display: flex; align-items: baseline; justify-content: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.big-num b { font-size: 44px; font-weight: 600; letter-spacing: -.045em; line-height: 1; color: var(--on-surface); }
+.big-num em { font-style: normal; font-size: 16px; font-weight: 500; color: var(--on-surface-variant); }
+
+.form { display: flex; flex-direction: column; gap: 22px; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.f-lbl { font-size: 12px; font-weight: 600; color: var(--on-surface-variant); letter-spacing: .02em; }
+.f-help { font-size: 12px; color: var(--on-surface-variant); line-height: 1.5; }
+.f-err { font-size: 12px; color: var(--error); line-height: 1.5; }
+.form-sec { display: flex; flex-direction: column; gap: 22px; }
+.form-sec + .form-sec { padding-top: 22px; border-top: 1px solid var(--outline-variant); }
+.form-sec-hd { font-size: 12px; font-weight: 600; color: var(--on-surface-variant); letter-spacing: .06em; }
+.req { color: var(--error); margin-left: 2px; }
+
+.minput {
+  width: 100%; height: 56px; padding: 0 16px;
+  border: none; border-radius: 4px 4px 0 0;
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+  font-family: inherit; font-size: 16px; line-height: 1.4;
+  outline: none;
+  box-shadow: inset 0 -1px 0 var(--on-surface-variant);
+  transition: background-color .15s, box-shadow .15s;
+}
+.minput::placeholder { color: var(--on-surface-variant); }
+.minput:hover { background: var(--surface-container-high); }
+.minput:focus, .minput.is-focus { box-shadow: inset 0 -2px 0 var(--primary); }
+textarea.minput { height: auto; min-height: 96px; padding: 16px; line-height: 1.5; resize: none; }
+.minput.is-error { box-shadow: inset 0 -2px 0 var(--error); }
+.minput.is-error:focus { box-shadow: inset 0 -2px 0 var(--error); }
+
+.sel-wrap { position: relative; }
+.sel { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer; }
+.sel-chev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--on-surface-variant); display: flex; }
+
+.time-trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 56px;
+  padding: 0 8px 0 16px;
+  border: none; border-radius: 4px 4px 0 0;
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+  box-shadow: inset 0 -1px 0 var(--on-surface-variant);
+  font-family: inherit; font-size: 16px; font-weight: 400;
+  text-align: left; cursor: pointer;
+  transition: background-color .15s, box-shadow .15s;
+}
+.time-trigger:hover { background: var(--surface-container-high); }
+.time-trigger:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; box-shadow: inset 0 -2px 0 var(--primary); }
+.time-trigger .chev { margin-left: auto; }
+
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 20px; gap: 6px; }
+.empty-ic { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface-container-high); color: var(--on-surface-variant); margin-bottom: 6px; }
+.empty-t { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--on-surface); }
+.empty-d { margin: 0; font-size: 13px; color: var(--on-surface-variant); line-height: 1.5; max-width: 28ch; }
+.empty .btn { margin-top: 12px; }
+
+/* 搜索框（顶栏内） */
+.searchbox {
+  display: flex; align-items: center; gap: 8px;
+  height: 56px; padding: 0 8px 0 16px; flex: 1; min-width: 0;
+  border-radius: 28px; background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+.searchbox:focus-within { box-shadow: 0 0 0 2px var(--primary); }
+.sb-ic { display: flex; flex: none; }
+.sb-input { flex: 1; min-width: 0; height: 100%; border: none; background: none; outline: none; font-family: inherit; font-size: 16px; color: var(--on-surface); }
+.sb-input::placeholder { color: var(--on-surface-variant); }
+.sb-clear { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; padding: 0; border: none; border-radius: 50%; background: none; color: var(--on-surface-variant); cursor: pointer; }
+.sb-clear:hover { background: var(--surface-container-highest); }
+.sb-clear[hidden] { display: none !important; }
+
+/* 时间滚轮 */
+.time-preview { text-align: center; padding: 6px 0 4px; font-size: 44px; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--on-surface); }
+.wheel-row { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.wheel { position: relative; z-index: 1; height: 176px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; text-align: center; }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel-pad { height: 66px; }
+.wheel-item {
+  display: block; width: 100%; height: 44px; line-height: 44px;
+  border: none; background: none; padding: 0;
+  font-family: inherit; font-size: 22px; font-weight: 500;
+  color: var(--on-surface-variant); font-variant-numeric: tabular-nums;
+  cursor: pointer; scroll-snap-align: center;
+  transition: color .12s;
+}
+.wheel-item[aria-selected="true"] { color: var(--on-secondary-container); font-weight: 600; }
+.wheel-item:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; border-radius: 6px; }
+.wheel-sep { font-size: 22px; font-weight: 500; color: var(--on-surface-variant); padding-bottom: 2px; }
+.wheel-band { position: absolute; left: 8px; right: 8px; top: 66px; height: 44px; border: none; border-radius: 12px; background: var(--secondary-container); pointer-events: none; }
+
+/* 单选 */
+.radio { position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; border: 2px solid var(--on-surface-variant); border-radius: 50%; transition: border-color .15s; }
+.radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); opacity: 0; transform: scale(.4); transition: opacity .15s, transform .15s; }
+.row[aria-checked="true"] .radio { border-color: var(--primary); }
+.row[aria-checked="true"] .radio::after { opacity: 1; transform: none; }
+
+/* 弹层 */
+.ov { position: absolute; inset: 0; z-index: 30; display: flex; }
+.ov-bottom { align-items: flex-end; }
+.ov-center { align-items: center; justify-content: center; padding: 24px; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); animation: fade .18s ease-out; }
+
+.sheet {
+  position: relative; width: 100%;
+  background: var(--surface-container-low);
+  border-radius: 28px 28px 0 0;
+  padding: 12px 16px calc(var(--phone-safe-bottom, 28px) + 12px);
+  box-shadow: 0 -10px 28px -12px rgba(0, 0, 0, .28);
+  animation: slideUp .22s cubic-bezier(.2, 0, 0, 1);
+}
+.grabber { width: 32px; height: 4px; border-radius: 2px; background: var(--outline-variant); margin: 2px auto 14px; }
+.sheet-title { margin: 2px 4px 10px; font-size: 16px; font-weight: 600; color: var(--on-surface); text-align: left; }
+.sheet .list { border: 1px solid var(--outline-variant); border-radius: 12px; overflow: hidden; background: var(--surface-container-lowest); margin-bottom: 10px; }
+.sheet .mrow { justify-content: flex-start; gap: 14px; padding: 15px 16px; font-size: 15px; font-weight: 500; }
+.sheet .mrow.danger { color: var(--error); }
+
+.dialog {
+  position: relative; width: 100%; max-width: 304px;
+  background: var(--surface-container-high); border-radius: 28px; padding: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  animation: pop .18s cubic-bezier(.2, 0, 0, 1);
+}
+.dialog-ic { display: flex; justify-content: center; margin-bottom: 12px; color: var(--secondary); }
+.dialog h3 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -.01em; line-height: 1.25; color: var(--on-surface); }
+.dialog p { margin: 16px 0 0; font-size: 14px; color: var(--on-surface-variant); line-height: 1.55; }
+.dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
+
+.snackbar {
+  position: absolute; left: 16px; right: 16px; bottom: calc(var(--phone-safe-bottom, 28px) + 112px);
+  z-index: 40; display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 4px; min-height: 48px;
+  background: var(--inverse-surface); color: var(--inverse-on-surface);
+  font-size: 14px; font-weight: 500; box-shadow: var(--snack-shadow);
+  animation: slideUp .2s cubic-bezier(.2, 0, 0, 1);
+}
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   4. Android 手机构建（Open Design shell，保持原样）
+   ══════════════════════════════════════════════════════════════ */
+:root {
+  --phone-screen-width: 412px;
+  --phone-screen-height: 915px;
+  --phone-bezel: 10px;
+  --phone-outer-radius: 46px;
+  --phone-screen-radius: 38px;
+  --phone-safe-top: 52px;
+  --phone-safe-bottom: 28px;
+  --phone-system-fg: #17181a;
+  --phone-screen-bg: #f6f7f9;
+  --phone-stage-bg: #e8eaee;
+}
+.phone-frame {
+  position: relative;
+  width: calc(var(--phone-screen-width, 412px) + var(--phone-bezel, 10px) * 2);
+  height: calc(var(--phone-screen-height, 915px) + var(--phone-bezel, 10px) * 2);
+  padding: var(--phone-bezel, 10px);
+  border-radius: var(--phone-outer-radius, 46px);
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.2), transparent 18%),
+    linear-gradient(155deg, #414348 0%, #23252a 44%, #0c0d10 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.13),
+    inset 0 0 0 2px rgba(0,0,0,.84),
+    0 34px 72px -22px rgba(8,10,14,.56),
+    0 11px 25px -10px rgba(8,10,14,.34);
+  isolation: isolate;
+  color: var(--on-surface);
+}
+.phone-frame::before,
+.phone-frame::after {
+  content: ""; position: absolute; z-index: -1; top: 92px; bottom: 92px; width: 2px;
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,.14) 18%, transparent 32%, transparent 72%, rgba(255,255,255,.07) 88%, transparent);
+}
+.phone-frame::before { left: 0; }
+.phone-frame::after { right: 0; }
+
+.hardware-button {
+  position: absolute; right: -3px; width: 4px; border-radius: 3px;
+  background: linear-gradient(90deg, #08090b, #2d3036 62%, #08090b);
+  box-shadow: inset 0 1px rgba(255,255,255,.1);
+}
+.hardware-button.volume { top: 205px; height: 92px; }
+.hardware-button.power { top: 322px; height: 70px; background: linear-gradient(90deg, #08090b, #3c424c 62%, #08090b); }
+
+.phone-screen {
+  position: relative;
+  width: var(--phone-screen-width, 412px);
+  height: var(--phone-screen-height, 915px);
+  overflow: hidden;
+  border-radius: var(--phone-screen-radius, 38px);
+  background: var(--phone-screen-bg, #f6f7f9);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.phone-content {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  padding-top: var(--phone-safe-top, 52px);
+  padding-bottom: var(--phone-safe-bottom, 28px);
+  background: var(--phone-screen-bg, #f6f7f9);
+}
+.punch-hole {
+  position: absolute; z-index: 20; top: 14px; left: 50%;
+  width: 14px; height: 14px; transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #283343 0 10%, #090b0f 30%, #000 72%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), inset 0 0 3px #000;
+  pointer-events: none;
+}
+.status-bar {
+  position: absolute; z-index: 15; inset: 0 0 auto;
+  height: var(--phone-safe-top, 52px);
+  display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  align-items: start; padding: 14px 19px 0;
+  color: var(--phone-system-fg, #17181a);
+  pointer-events: none;
+}
+.status-time { justify-self: start; display: flex; align-items: center; height: 16px; font-size: 14px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+.status-cutout-zone { width: 64px; }
+.status-icons { justify-self: end; display: inline-flex; align-items: center; height: 16px; gap: 5px; }
+.status-icons svg { display: block; flex: none; fill: currentColor; }
+.status-icons .wifi { width: 15px; height: 12px; }
+.status-icons .cellular { width: 14px; height: 12px; }
+.status-icons .battery { width: 9px; height: 14px; }
+.gesture-indicator {
+  position: absolute; z-index: 20; left: 50%; bottom: 8px;
+  width: 108px; height: 4px; transform: translateX(-50%);
+  border-radius: 99px; background: var(--phone-system-fg, #17181a);
+  opacity: .86; pointer-events: none;
+}
+
+/* Material 3 的 edge-to-edge：底部导航自身承担系统手势区内距 */
+.phone-content { padding-bottom: 0; }
+
+/* ══════════════════════════════════════════════════════════════
+   5. 画板
+   ══════════════════════════════════════════════════════════════ */
+.board { display: flex; flex-direction: column; gap: 48px; margin-top: 30px; }
+.group-hd { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #d9d7e0; margin-bottom: 20px; }
+.group-hd h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.group-hd span { font-size: 12px; color: #6a6c76; font-family: ui-monospace, Menlo, monospace; }
+.frame-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; justify-items: center; }
+.frame-cell { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cell-cap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #6a6c76; letter-spacing: .02em; }
+.cell-cap b { font-weight: 600; color: #3d3f48; font-size: 11.5px; }
+.cell-cap code { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #6a6c76; }
+
+.doc-foot {
+  margin-top: 88px; padding-top: 20px; border-top: 1px solid #d9d7e0;
+  display: flex; flex-wrap: wrap; gap: 16px 28px;
+  font-size: 12px; color: #6a6c76;
+}
+.doc-foot b { color: #3d3f48; font-weight: 600; }
+
+@media (max-width: 1120px) {
+  .frame-row { gap: 24px; }
+  .phone-frame { zoom: .84; }
+}
+@media (max-width: 940px) {
+  .doc { padding: 44px 20px 90px; }
+  .doc h1 { font-size: 32px; }
+  .frame-row { grid-template-columns: 1fr; gap: 28px; }
+  .phone-frame { zoom: 1; }
+  .spec-row { grid-template-columns: 104px minmax(0,1fr); }
+  .spec-row > :last-child { grid-column: 2; }
+  .spec-row.head > :last-child { display: none; }
+  .tier-row { grid-template-columns: 40px repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .doc { padding-inline: 16px; }
+  .frame-row { gap: 20px; }
+  .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+  .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+  .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+}
+</style>
+</head>
+<body>
+
+<main class="doc">
+  <header>
+    <span class="doc-eyebrow">Design spec · Jetpack Compose</span>
+    <h1>ReelTrack<small>Material 3 界面规范 · Compose 实现对照</small></h1>
+    <p class="doc-lede">
+      同一套影视追踪业务，换到 <strong>Android 与 Jetpack Compose</strong>：用 Material 3 的颜色角色、
+      形状阶梯与标准组件重做界面，并把每个令牌映射到 <code>ColorScheme</code>、
+      <code>Typography</code>、<code>Shapes</code>。下面的组件与界面都可操作，不是静态截图。
+    </p>
+    <div class="doc-meta">
+      <span>目标 <b>Compose 1.7 / Material3 1.3</b></span>
+      <span>配色 <b>自定义靛蓝种子 · 非默认紫</b></span>
+      <span>设备 <b>Android 412 × 915</b></span>
+      <span>主题 <b>浅色 + 深色双套角色</b></span>
+      <span>数据 <b>与 iOS 版共用</b></span>
+    </div>
+  </header>
+
+  <!-- ═══════════ 01 令牌 ═══════════ -->
+  <section class="spec" id="tokens">
+    <div class="spec-hd">
+      <span class="spec-num">01</span>
+      <h2>颜色角色与尺度</h2>
+      <p>每张色卡左为浅色、右为深色</p>
+    </div>
+    <p class="spec-note">
+      Material 3 的性格不在单个强调色，而在<strong>成体系的颜色角色</strong>：主色只负责主要动作，
+      表面分五档承载层级，边框与文字各有独立角色。深色不是另画一套，而是同一批角色换一组值——
+      <code>lightColorScheme()</code> 与 <code>darkColorScheme()</code>。
+      「已完结」的绿色是业务语义色：Material 3 没有 success 角色，因此单独定义成状态令牌，不混进 ColorScheme。
+    </p>
+    <div class="sw-grid" id="swatches"></div>
+
+    <div class="spec-note" style="margin-top:30px">
+      <strong>表面五档</strong>是 Material 3 最容易被忽略的一层：卡片、列表容器、底部面板靠明度差分层，
+      而不是靠阴影或描边。浅色由白往灰走，深色由黑往灰走。
+    </div>
+    <div class="tier-wrap">
+      <div class="tier-row">
+        <b>浅色</b>
+        <div class="tier" style="background:#ffffff;color:#1a1b21"><span>lowest</span><i>#FFFFFF</i></div>
+        <div class="tier" style="background:#f5f2fa;color:#1a1b21"><span>low</span><i>#F5F2FA</i></div>
+        <div class="tier" style="background:#efedf6;color:#1a1b21"><span>container</span><i>#EFEDF6</i></div>
+        <div class="tier" style="background:#e9e7f0;color:#1a1b21"><span>high</span><i>#E9E7F0</i></div>
+        <div class="tier" style="background:#e3e1ea;color:#1a1b21"><span>highest</span><i>#E3E1EA</i></div>
+      </div>
+      <div class="tier-row">
+        <b>深色</b>
+        <div class="tier" style="background:#0c0d12;color:#e4e1e9"><span>lowest</span><i>#0C0D12</i></div>
+        <div class="tier" style="background:#1a1b21;color:#e4e1e9"><span>low</span><i>#1A1B21</i></div>
+        <div class="tier" style="background:#1e1f25;color:#e4e1e9"><span>container</span><i>#1E1F25</i></div>
+        <div class="tier" style="background:#282a30;color:#e4e1e9"><span>high</span><i>#282A30</i></div>
+        <div class="tier" style="background:#33353b;color:#e4e1e9"><span>highest</span><i>#33353B</i></div>
+      </div>
+    </div>
+
+    <div class="spec-list">
+      <div class="spec-row head"><span>形状</span><span>取值</span><span>Compose</span></div>
+      <div class="spec-row"><span>extraSmall</span><span class="v"><b>4px</b> · 填充输入框顶角、菜单</span><span class="v">Shapes.extraSmall</span></div>
+      <div class="spec-row"><span>small</span><span class="v"><b>8px</b> · 筛选胶囊、徽标</span><span class="v">Shapes.small</span></div>
+      <div class="spec-row"><span>medium</span><span class="v"><b>12px</b> · 卡片、列表容器</span><span class="v">Shapes.medium</span></div>
+      <div class="spec-row"><span>large</span><span class="v"><b>16px</b> · FAB</span><span class="v">Shapes.large</span></div>
+      <div class="spec-row"><span>extraLarge</span><span class="v"><b>28px</b> · 底部面板、对话框</span><span class="v">Shapes.extraLarge</span></div>
+      <div class="spec-row"><span>full</span><span class="v"><b>50%</b> · 分段胶囊、集数按钮、图标按钮</span><span class="v">CircleShape</span></div>
+      <div class="spec-row"><span>button</span><span class="v"><b>20px 胶囊</b> · 按钮全圆角</span><span class="v">CircleShape</span></div>
+    </div>
+
+    <div class="spec-list">
+      <div class="spec-row head"><span>字阶</span><span>规格</span><span>Compose</span></div>
+      <div class="spec-row"><span>页面标题</span><span class="v"><b>22sp / 600</b> · 字距 −0.015em</span><span class="v">titleLarge</span></div>
+      <div class="spec-row"><span>详情标题</span><span class="v"><b>26sp / 600</b> · 字距 −0.03em</span><span class="v">headlineSmall</span></div>
+      <div class="spec-row"><span>列表主文本</span><span class="v"><b>16sp / 500</b> · 行高 1.35</span><span class="v">bodyLarge</span></div>
+      <div class="spec-row"><span>说明与元信息</span><span class="v"><b>13sp / 400</b> · 次要色</span><span class="v">bodyMedium</span></div>
+      <div class="spec-row"><span>按钮与控件</span><span class="v"><b>14sp / 500</b></span><span class="v">labelLarge</span></div>
+      <div class="spec-row"><span>标签与徽标</span><span class="v"><b>12sp / 500</b> · 行高 1</span><span class="v">labelMedium</span></div>
+      <div class="spec-row"><span>大号数字</span><span class="v"><b>44sp / 600</b> · tabular-nums</span><span class="v">displaySmall</span></div>
+    </div>
+
+    <p class="spec-note">
+      字体走系统栈：Android 上拉丁与数字是 Roboto，中文落到 Noto Sans SC。
+      不打包字体文件，也不引入 Inter 这类无中文字形的显示字体。
+      所有数字使用 <code>FontFeature.tabularFigures()</code>，加减集数时宽度不跳动。
+    </p>
+  </section>
+
+  <!-- ═══════════ 02 组件 ═══════════ -->
+  <section class="spec" id="components">
+    <div class="spec-hd">
+      <span class="spec-num">02</span>
+      <h2>组件规范</h2>
+      <p>15 组 · 标注 Compose 落点</p>
+    </div>
+    <p class="spec-note">
+      组件只定义一次，浅色与深色靠颜色角色切换，因此不存在“深色版按钮”。
+      悬停、键盘焦点、选中与停用状态都可以直接在下面试用。
+    </p>
+
+    <div class="comp-grid">
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Button</h3><span>Button / FilledTonalButton</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col">
+            <div class="od-cluster" style="--od-gap:8px">
+              <button class="btn btn-filled">主要操作</button>
+              <button class="btn btn-tonal">次要操作</button>
+              <button class="btn btn-outlined">描边</button>
+              <button class="btn btn-text">文字</button>
+              <button class="btn btn-elevated">浮起</button>
+              <button class="btn btn-filled" disabled>停用</button>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          高 40，全圆角。五种层级对应 M3 的 filled / tonal / outlined / text / elevated，
+          主要动作才用 <code>primary</code> 填充，一屏不超过一个。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>FAB</h3><span>FloatingActionButton</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo">
+            <span class="fab" style="position:static;box-shadow:0 4px 8px 3px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3)">
+              <svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="badge badge-neutral">56 × 56 · 圆角 16</span>
+          </div>
+        </div>
+        <p class="comp-note">
+          添加作品是全局唯一的创建动作，用 FAB 承载，替代顶栏的「+」。
+          容器色 <code>primaryContainer</code>，不与主按钮抢同一个蓝色。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Badge / 状态</h3><span>SuggestionChip 风格容器</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col">
+            <div class="od-cluster" style="--od-gap:6px">
+              <span class="badge badge-releasing">更新中</span>
+              <span class="badge badge-finished">已完结</span>
+              <span class="badge badge-watching">正在追</span>
+              <span class="badge badge-planned">待看</span>
+            </div>
+            <div class="od-cluster" style="--od-gap:6px">
+              <span class="badge badge-neutral">动漫</span>
+              <span class="badge badge-outline">2023</span>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          状态用容器色块 + 同色系文字，语义由文字承担。更新中取暖琥珀，已完结取绿，
+          两者都不使用主色，避免和「正在追」混淆。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>FilterChip</h3><span>FilterChip</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo">
+            <button class="chip" aria-pressed="true"><span class="chip-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>全部</button>
+            <button class="chip" aria-pressed="false"><span class="chip-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>更新中</button>
+            <button class="chip" aria-pressed="false"><span class="chip-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>已完结</button>
+          </div>
+        </div>
+        <p class="comp-note">
+          高 32，圆角 8。选中态是 <code>secondaryContainer</code> 并在文字前出现 18dp 对勾，
+          不用主色填充，筛选状态就不会和主操作争夺注意力。分工：分段换维度，胶囊换条件。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Segmented Button</h3><span>SegmentedButtonRow · 自定义 shape/border</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col" style="gap:12px">
+            <div class="mseg" role="tablist">
+              <button role="tab" aria-selected="true"><span class="seg-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>动漫</button>
+              <button role="tab" aria-selected="false"><span class="seg-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>美剧</button>
+            </div>
+            <div class="mseg" role="tablist">
+              <button role="tab" aria-selected="true"><span class="seg-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>待看</button>
+              <button role="tab" aria-selected="false"><span class="seg-check"><svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>已看</button>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          48 高的浅色胶囊轨道，不带描边；子项是 40 高的独立胶囊。选中项换成最亮一档表面并带一层轻投影，
+          左侧出现 18dp 对勾；未选中项保持透明、只留文字。段数变化时等分宽度。
+          实现上用 M3 的分段行，覆盖 shape、border 与颜色即可。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Switch</h3><span>Switch</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo">
+            <button class="msw" role="switch" aria-checked="true" aria-label="已开启"></button>
+            <button class="msw" role="switch" aria-checked="false" aria-label="已关闭"></button>
+            <button class="msw" role="switch" aria-checked="true" disabled aria-label="停用"></button>
+          </div>
+        </div>
+        <p class="comp-note">
+          轨道 52 × 32，未选中手柄 16 带描边，选中放大到 24 并填 <code>onPrimary</code>。
+          开启色是主色，不是系统绿。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>TextField</h3><span>TextField（filled）</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col" style="gap:14px">
+            <div class="field">
+              <span class="f-lbl">作品名称</span>
+              <input class="minput" placeholder="葬送的芙莉莲" />
+            </div>
+            <div class="field">
+              <span class="f-lbl">聚焦态</span>
+              <input class="minput is-focus" value="底线转为主色" />
+            </div>
+            <div class="field">
+              <span class="f-lbl">必填项</span>
+              <input class="minput is-error" placeholder="未填写" />
+              <span class="f-err">请填写作品名称后保存</span>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          高 56，顶部圆角 4，容器取最亮一档表面、底边 1px 指示线，聚焦时底线加粗到 2px 主色。
+          标签常驻在字段上方（中文表单便于扫读），错误换 <code>error</code> 底线并在下方给出修正提示。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Select</h3><span>ExposedDropdownMenuBox</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col">
+            <div class="field">
+              <span class="f-lbl">个人观看状态</span>
+              <div class="sel-wrap">
+                <select class="minput sel">
+                  <option>正在追</option><option>待看</option><option>已看完</option>
+                </select>
+                <span class="sel-chev"><svg class="od-icon" style="--od-icon-size:20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          与输入框同高同圆角，去掉系统默认箭头后自绘，避免原生控件破坏基线。
+          展开菜单用 <code>DropdownMenu</code>，4px 圆角、二级投影。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Linear Progress</h3><span>LinearProgressIndicator</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col" style="gap:14px">
+            <div class="od-stack" style="--od-gap:6px">
+              <div class="od-row"><span class="r-meta od-fill">0 / 28</span><span class="r-num">0%</span></div>
+              <span class="prog"><i style="width:0%"></i></span>
+            </div>
+            <div class="od-stack" style="--od-gap:6px">
+              <div class="od-row"><span class="r-meta od-fill">12 / 28</span><span class="r-num">43%</span></div>
+              <span class="prog"><i style="width:43%"></i></span>
+            </div>
+            <div class="od-stack" style="--od-gap:6px">
+              <div class="od-row"><span class="r-meta od-fill">28 / 28</span><span class="r-num">100%</span></div>
+              <span class="prog"><i style="width:100%"></i></span>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          高 4，两端圆头，轨道 <code>surfaceContainerHighest</code>、指示器 <code>primary</code>。
+          百分比与分数必须由同一个值算出，不能各算一次。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>List Item</h3><span>ListItem</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col" style="padding:0;overflow:hidden;background:transparent;border:none">
+            <div class="card" style="width:100%">
+              <div class="list">
+                <button class="mrow">
+                  <span class="od-fill od-stack" style="--od-gap:8px">
+                    <span class="od-row" style="--od-gap:8px">
+                      <span class="r-title od-truncate od-fill">葬送的芙莉莲</span>
+                      <span class="badge badge-releasing">更新中</span>
+                    </span>
+                    <span class="od-row" style="--od-gap:12px">
+                      <span class="prog od-fill"><i style="width:43%"></i></span>
+                      <span class="r-num od-nowrap">12/28</span>
+                    </span>
+                  </span>
+                </button>
+                <button class="mrow">
+                  <span class="od-fill od-stack" style="--od-gap:3px">
+                    <span class="r-title od-truncate">继承之战 第四季</span>
+                    <span class="r-sub">已完结 · 6 / 10 集</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          标题与状态同一行的两个独立元素：标题可截断、状态不截断；进度条与分数另占一行。
+          整行是一个可点区域。Material 的列表项不带尾部箭头，点击反馈由状态层承担。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Episode Stepper</h3><span>FilledTonalIconButton × 2</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo">
+            <div class="stepper" style="width:100%;gap:24px">
+              <button class="stepBtn" aria-label="减一集"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+              <span class="big-num"><b>12</b><em>/ 28</em></span>
+              <button class="stepBtn" aria-label="加一集"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          48 × 48 的圆形 tonal 图标按钮，配 44sp 等宽数字。到 0 或总集数时置灰但不隐藏，位置保持稳定。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Navigation Bar</h3><span>NavigationBar</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo" style="padding:0;overflow:hidden;border-radius:12px">
+            <div class="navbar" style="width:100%;height:80px;padding:0">
+              <span class="nav-item" aria-current="page"><span class="nav-pill"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>首页</span>
+              <span class="nav-item"><span class="nav-pill"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 3 4 3 4-3"/></svg></span>追剧</span>
+              <span class="nav-item"><span class="nav-pill"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg></span>电影</span>
+              <span class="nav-item"><span class="nav-pill"><svg class="od-icon" style="--od-icon-size:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>我的</span>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          80 高的导航栏，另加系统手势区内距；选中项用 64 × 32 的药丸指示器（<code>secondaryContainer</code>），
+          图标与文字同时变色，不靠颜色单独表达位置。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Bottom Sheet</h3><span>ModalBottomSheet</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo" style="padding:0;overflow:hidden;align-items:flex-end;min-height:170px;background:#dedbe6">
+            <div style="width:100%;background:var(--surface-container-low);border-radius:28px 28px 0 0;padding:10px 12px 12px;box-shadow:0 -8px 24px -14px rgba(0,0,0,.4)">
+              <div class="grabber"></div>
+              <p class="sheet-title" style="margin:0 4px 10px">葬送的芙莉莲</p>
+              <div class="list" style="border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;margin-bottom:2px;background:var(--surface-container-lowest)">
+                <div class="mrow" style="padding:12px;font-size:14px">编辑信息</div>
+                <div class="mrow danger" style="padding:12px;font-size:14px;color:var(--error)">删除作品</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          顶部 28px 圆角 + 32 × 4 抓杆，标题左对齐。菜单项放在描边分组里；
+          Material 的底部面板不额外放取消按钮，点遮罩或返回键关闭。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Alert Dialog</h3><span>AlertDialog</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo" style="padding:0;min-height:232px;background:#dedbe6;position:relative;display:block">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px">
+              <div class="dialog" style="max-width:262px">
+                <h3>删除《迷宫饭》？</h3>
+                <p>删除后无法恢复，观看进度也会一起清除。</p>
+                <div class="dialog-actions">
+                  <button class="btn btn-text">取消</button>
+                  <button class="btn btn-text" style="color:var(--error)">删除</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          28px 圆角、24px 内距，标题 24sp、正文 14sp，底部两个文字按钮，破坏性那个用 <code>error</code>。
+          正文必须写清后果，而不是只问「确定吗」。
+        </p>
+      </article>
+
+      <article class="comp">
+        <div class="comp-hd"><h3>Snackbar / Empty</h3><span>Snackbar · 自定义 Column</span></div>
+        <div class="m3-scope m3-light">
+          <div class="comp-demo col" style="gap:12px">
+            <div style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 16px;border-radius:4px;background:var(--inverse-surface);color:var(--inverse-on-surface);font-size:14px">
+              <svg class="od-icon" style="--od-icon-size:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>
+              <span class="od-fill">已标记为已看完</span>
+            </div>
+            <div class="empty" style="padding:20px 12px 6px">
+              <div class="empty-ic"><svg class="od-icon" style="--od-icon-size:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l2 8v6H2v-6z"/><path d="M2 13h5l2 3h6l2-3h5"/></svg></div>
+              <p class="empty-t">没有符合条件的作品</p>
+              <p class="empty-d">换个筛选条件，或者添加一部新作品。</p>
+              <button class="btn btn-outlined btn-sm">清除筛选</button>
+            </div>
+          </div>
+        </div>
+        <p class="comp-note">
+          反馈条用反色表面，浮在底部导航之上；空态说明为什么空、下一步做什么，并给一个能立刻点的出口。
+        </p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ═══════════ 03 界面 ═══════════ -->
+  <section class="spec" id="screens">
+    <div class="spec-hd">
+      <span class="spec-num">03</span>
+      <h2>界面</h2>
+      <p>8 个场景 × 浅色 / 深色</p>
+    </div>
+    <p class="spec-note">
+      每台手机都是独立可操作的实例：底部导航、分段、筛选、进详情、加减集数、开关、弹层都能点。
+      两台并排只用于对照同一套颜色角色在两种主题下的表现。
+      「我的 → 跟随系统」以该台手机所在画板代表系统外观，所以在深色画板里打开它仍保持深色——
+      这是正确行为，不是失效。
+    </p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <footer class="doc-foot">
+    <span><b>颜色</b> · primary / secondary / tertiary / 五档 surface / outline / error</span>
+    <span><b>组件</b> · Button 5 型 · FAB · Chip · Segmented · Switch · TextField · NavigationBar · Sheet · Dialog</span>
+    <span><b>对照</b> · 与 iOS 18 版共用业务数据，视觉语汇不同</span>
+  </footer>
+</main>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   数据（与 iOS 18 版一致）
+   ══════════════════════════════════════════════════════════════ */
+const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const TODAY = 4; /* 以周四为“今天” */
+
+const SERIES = [
+  { id: 'frieren',    kind: 'anime', title: '葬送的芙莉莲',      year: 2023, total: 28, current: 12, watch: 'watching',  release: 'releasing', weekday: 5, time: '20:00' },
+  { id: 'kusuriya',   kind: 'anime', title: '药屋少女的呢喃',    year: 2023, total: 24, current: 20, watch: 'watching',  release: 'releasing', weekday: 6, time: '22:00' },
+  { id: 'jujutsu',    kind: 'anime', title: '咒术回战 第二季',   year: 2023, total: 23, current: 18, watch: 'watching',  release: 'finished',  weekday: null, time: null },
+  { id: 'dungeon',    kind: 'anime', title: '迷宫饭',            year: 2024, total: 24, current: 0,  watch: 'planned',   release: 'finished',  weekday: null, time: null },
+  { id: 'bocchi',     kind: 'anime', title: '孤独摇滚！',        year: 2022, total: 12, current: 12, watch: 'completed', release: 'finished',  weekday: null, time: null },
+  { id: 'spy',        kind: 'anime', title: 'SPY×FAMILY 第二季', year: 2023, total: 12, current: 12, watch: 'completed', release: 'finished',  weekday: null, time: null },
+  { id: 'tlou',       kind: 'tv',    title: '最后生还者 第二季', year: 2025, total: 7,  current: 4,  watch: 'watching',  release: 'releasing', weekday: 1, time: '21:00' },
+  { id: 'bear',       kind: 'tv',    title: '熊家餐馆 第三季',   year: 2024, total: 10, current: 7,  watch: 'watching',  release: 'releasing', weekday: 4, time: '21:30' },
+  { id: 'succession', kind: 'tv',    title: '继承之战 第四季',   year: 2023, total: 10, current: 6,  watch: 'watching',  release: 'finished',  weekday: null, time: null },
+  { id: 'silo',       kind: 'tv',    title: '羊毛战记',          year: 2023, total: 10, current: 0,  watch: 'planned',   release: 'finished',  weekday: null, time: null },
+  { id: 'shogun',     kind: 'tv',    title: '幕府将军',          year: 2024, total: 10, current: 10, watch: 'completed', release: 'finished',  weekday: null, time: null }
+];
+
+const MOVIES = [
+  { id: 'dune2',        title: '沙丘：第二部',     year: 2024, runtime: 166, watch: 'planned', rating: 0 },
+  { id: 'oppenheimer',  title: '奥本海默',         year: 2023, runtime: 180, watch: 'planned', rating: 0 },
+  { id: 'walle',        title: '机器人总动员',     year: 2008, runtime: 98,  watch: 'planned', rating: 0 },
+  { id: 'drive',        title: '驾驶我的车',       year: 2021, runtime: 179, watch: 'planned', rating: 0 },
+  { id: 'interstellar', title: '星际穿越',         year: 2014, runtime: 169, watch: 'seen',    rating: 5 },
+  { id: 'spiderverse',  title: '蜘蛛侠：纵横宇宙', year: 2023, runtime: 140, watch: 'seen',    rating: 4.5 },
+  { id: 'triangle',     title: '悲情三角',         year: 2022, runtime: 149, watch: 'seen',    rating: 3.5 }
+];
+
+const KIND = { anime: '动漫', tv: '美剧' };
+
+/* ══════════════════════════════════════════════════════════════
+   图标：Material 线性，24 视框、2px 描边、圆头
+   ══════════════════════════════════════════════════════════════ */
+const IC = {
+  home:    '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  tv:      '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 3 4 3 4-3"/>',
+  film:    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/>',
+  person:  '<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  plus:    '<path d="M12 5v14M5 12h14"/>',
+  minus:   '<path d="M5 12h14"/>',
+  search:  '<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>',
+  chevR:   '<path d="m9 5 7 7-7 7"/>',
+  chevL:   '<path d="m15 5-7 7 7 7"/>',
+  chevD:   '<path d="m6 9 6 6 6-6"/>',
+  arrowBack: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+  more:    '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
+  check:   '<path d="m5 12 4.5 4.5L19 7"/>',
+  close:   '<path d="M18 6 6 18M6 6l12 12"/>',
+  trash:   '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+  pencil:  '<path d="M4 20h4L20 8l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+  bell:    '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  sync:    '<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 16"/><path d="M4 20v-4h4"/>',
+  info:    '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7h.01"/>',
+  clock:   '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  star:    '<path d="m12 3.5 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.4l-5.4 2.9 1-6.1L3.2 9.9l6.1-.9z"/>',
+  inbox:   '<path d="M4 5h16l2 8v6H2v-6z"/><path d="M2 13h5l2 3h6l2-3h5"/>',
+  tune:    '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+
+function icon(name, size) {
+  const s = size || 24;
+  return '<svg class="od-icon" style="--od-icon-size:' + s + 'px" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+    + 'aria-hidden="true">' + (IC[name] || '') + '</svg>';
+}
+function iconFill(name, size) {
+  const s = size || 14;
+  return '<svg class="od-icon" style="--od-icon-size:' + s + 'px" viewBox="0 0 24 24" fill="currentColor" '
+    + 'aria-hidden="true">' + (IC[name] || '') + '</svg>';
+}
+
+/* Material 3 分段按钮：选中段左侧出现 18dp 对勾 */
+function segItem(label, attrs, on) {
+  return '<button role="tab" ' + attrs + ' aria-selected="' + on + '">'
+    + (on ? icon('check', 18) : '') + '<span>' + label + '</span></button>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   工具
+   ══════════════════════════════════════════════════════════════ */
+const esc = (v) => String(v == null ? '' : v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+const pct = (cur, total) => total > 0 ? Math.round((cur / total) * 100) : 0;
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function relDay(w) {
+  if (!w) return '';
+  const d = (w - TODAY + 7) % 7;
+  if (d === 0) return '今天';
+  if (d === 1) return '明天';
+  if (d === 2) return '后天';
+  return WEEK[w - 1];
+}
+function nextText(it) {
+  if (!it.weekday || !it.time) return '';
+  return relDay(it.weekday) + ' ' + it.time;
+}
+
+function statusBadge(it) {
+  return it.release === 'releasing'
+    ? '<span class="badge badge-releasing">更新中</span>'
+    : '<span class="badge badge-finished">已完结</span>';
+}
+
+function findItem(st, id) {
+  return st.data.series.find(x => x.id === id) || st.data.movies.find(x => x.id === id);
+}
+function findSeries(st, id) { return st.data.series.find(x => x.id === id); }
+
+/* ══════════════════════════════════════════════════════════════
+   状态
+   ══════════════════════════════════════════════════════════════ */
+function makeState(scene, theme) {
+  const base = {
+    scene: scene,
+    theme: theme,
+    sceneTheme: theme,
+    view: 'home',
+    kind: 'anime',
+    filter: 'all',
+    mfilter: 'planned',
+    id: null,
+    showDone: false,
+    overlay: null,
+    draft: null,
+    editId: null,
+    toast: '',
+    q: '',
+    searchFrom: 'home',
+    timeDraft: null,
+    from: 'home',
+    pref: 'manual',
+    remind: true,
+    scroll: {},
+    data: { series: JSON.parse(JSON.stringify(SERIES)), movies: JSON.parse(JSON.stringify(MOVIES)) }
+  };
+  if (scene === 'series') base.view = 'series';
+  if (scene === 'movies') base.view = 'movies';
+  if (scene === 'profile') base.view = 'profile';
+  if (scene === 'home') base.view = 'home';
+  if (scene === 'detail') { base.view = 'detail'; base.id = 'frieren'; base.kind = 'anime'; base.from = 'home'; }
+  if (scene === 'add') { base.view = 'add'; base.draft = blankDraft('anime'); base.from = 'home'; }
+  if (scene === 'search') { base.view = 'search'; base.q = '第'; base.searchFrom = 'home'; }
+  if (scene === 'time') {
+    base.view = 'time';
+    base.editId = 'frieren';
+    base.draft = draftFromItem(SERIES[0]);
+    base.timeDraft = { weekday: 5, hour: 20, minute: 0 };
+    base.from = 'detail';
+  }
+  return base;
+}
+
+function blankDraft(kind) {
+  return {
+    kind: kind,
+    title: '',
+    year: '',
+    total: '',
+    current: '0',
+    watch: 'planned',
+    release: 'releasing',
+    weekday: 5,
+    time: '20:00',
+    runtime: '',
+    rating: '0',
+    note: '',
+    touched: false
+  };
+}
+
+function draftFromItem(it) {
+  return {
+    kind: ('total' in it) ? it.kind : 'movie',
+    title: it.title,
+    year: String(it.year || ''),
+    total: ('total' in it) ? String(it.total) : '',
+    current: ('total' in it) ? String(it.current) : '0',
+    watch: it.watch === 'seen' ? 'completed' : it.watch,
+    release: it.release || 'releasing',
+    weekday: it.weekday || 5,
+    time: it.time || '20:00',
+    runtime: it.runtime ? String(it.runtime) : '',
+    rating: String(it.rating || 0),
+    note: '',
+    touched: false
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   通用片段
+   ══════════════════════════════════════════════════════════════ */
+function appbar(title, opts) {
+  opts = opts || {};
+  const lead = opts.back
+    ? '<button class="btn-icon" data-act="back" aria-label="返回">' + icon('arrowBack', 24) + '</button>'
+    : (opts.close ? '<button class="btn-icon" data-act="' + opts.close + '" aria-label="关闭">' + icon('close', 24) + '</button>' : '');
+  return '<header class="topbar">' + lead
+    + '<h1 class="' + (opts.small ? 'sm' : '') + ' od-truncate">' + esc(title) + '</h1>'
+    + '<div class="topbar-actions">' + (opts.actions || '') + '</div></header>';
+}
+
+function navbar(st) {
+  const tabs = [
+    { v: 'home',    label: '首页', icon: 'home' },
+    { v: 'series',  label: '追剧', icon: 'tv' },
+    { v: 'movies',  label: '电影', icon: 'film' },
+    { v: 'profile', label: '我的', icon: 'person' }
+  ];
+  const active = (st.view === 'detail' || st.view === 'add' || st.view === 'edit') ? 'home' : st.view;
+  return '<nav class="navbar">' + tabs.map(t => {
+    const on = t.v === active;
+    return '<button class="nav-item" data-act="tab" data-v="' + t.v + '"' + (on ? ' aria-current="page"' : '') + '>'
+      + '<span class="nav-pill">' + icon(t.icon, 24) + '</span><span>' + t.label + '</span></button>';
+  }).join('') + '</nav>';
+}
+
+function fab() {
+  return '<button class="fab" data-act="add" aria-label="添加作品">' + icon('plus', 24) + '</button>';
+}
+
+function secHead(title, count, linkLabel, linkTab) {
+  return '<div class="msec"><h2>' + title + '</h2>'
+    + (count != null ? '<span class="count">' + count + '</span>' : '')
+    + (linkLabel ? '<button class="link" data-act="tab" data-v="' + linkTab + '">' + linkLabel + '</button>' : '')
+    + '</div>';
+}
+
+function seriesRow(it) {
+  const p = pct(it.current, it.total);
+  return '<button class="mrow" data-act="open" data-id="' + it.id + '">'
+    + '<span class="od-fill od-stack" style="--od-gap:9px">'
+    +   '<span class="od-row" style="--od-gap:8px">'
+    +     '<span class="r-title od-truncate od-fill">' + esc(it.title) + '</span>'
+    +     statusBadge(it)
+    +   '</span>'
+    +   '<span class="od-row" style="--od-gap:12px">'
+    +     '<span class="prog od-fill"><i style="width:' + p + '%"></i></span>'
+    +     '<span class="r-num od-nowrap">' + it.current + '/' + it.total + '</span>'
+    +   '</span>'
+    + '</span>'
+    + '</button>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   首页
+   ══════════════════════════════════════════════════════════════ */
+function viewHome(st) {
+  const s = st.data.series, m = st.data.movies;
+  const watching = s.filter(x => x.watch === 'watching');
+  const upcoming = s.filter(x => x.release === 'releasing' && x.weekday)
+    .sort((a, b) => ((a.weekday - TODAY + 7) % 7) - ((b.weekday - TODAY + 7) % 7));
+  const planned = s.filter(x => x.watch === 'planned');
+  const doneSeries = s.filter(x => x.watch === 'completed').length;
+  const doneMovies = m.filter(x => x.watch === 'seen').length;
+  const plannedAll = planned.length + m.filter(x => x.watch === 'planned').length;
+
+  const stat = '<div class="card"><div class="statgrid">'
+    + '<div><b>' + watching.length + '</b><span>正在追</span></div>'
+    + '<div><b>' + plannedAll + '</b><span>待看</span></div>'
+    + '<div><b>' + doneSeries + '</b><span>剧集看完</span></div>'
+    + '<div><b>' + doneMovies + '</b><span>电影已看</span></div>'
+    + '</div></div>';
+
+  const watchRows = watching.slice(0, 3).map(seriesRow).join('');
+
+  const upRows = upcoming.slice(0, 3).map(it => {
+    return '<button class="mrow mrow-tight" data-act="open" data-id="' + it.id + '">'
+      + '<span class="od-fill od-stack" style="--od-gap:3px">'
+      +   '<span class="r-title od-truncate">' + esc(it.title) + '</span>'
+      +   '<span class="r-sub">' + KIND[it.kind] + ' · 第 ' + it.current + ' 集</span>'
+      + '</span>'
+      + '<span class="r-num od-nowrap" style="color:var(--primary);font-weight:600">' + nextText(it) + '</span>'
+      + '</button>';
+  }).join('');
+
+  const planRows = planned.slice(0, 2).map(it => {
+    return '<button class="mrow mrow-tight" data-act="open" data-id="' + it.id + '">'
+      + '<span class="od-fill od-stack" style="--od-gap:3px">'
+      +   '<span class="r-title od-truncate">' + esc(it.title) + '</span>'
+      +   '<span class="r-sub">' + KIND[it.kind] + ' · ' + it.total + ' 集</span>'
+      + '</span>'
+      + '<span class="badge badge-planned">待看</span>'
+      + '</button>';
+  }).join('');
+
+  return appbar('我的影视', {
+      actions: '<button class="btn-icon" data-act="search" aria-label="搜索">' + icon('search', 24) + '</button>'
+    })
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:20px">'
+    +   stat
+    +   '<section>' + secHead('正在观看', watching.length, '全部', 'series')
+    +     '<div class="card"><div class="list">' + watchRows + '</div></div></section>'
+    +   '<section>' + secHead('即将更新', null, null, null)
+    +     '<div class="card"><div class="list">' + upRows + '</div></div></section>'
+    +   '<section>' + secHead('待看', planned.length, '全部', 'series')
+    +     '<div class="card"><div class="list">' + planRows + '</div></div></section>'
+    +   '<div style="height:64px"></div>'
+    + '</div>'
+    + fab();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   追剧
+   ══════════════════════════════════════════════════════════════ */
+function viewSeries(st) {
+  const list = st.data.series.filter(x => x.kind === st.kind);
+  const pass = (x) => st.filter === 'all'
+    || (st.filter === 'releasing' && x.release === 'releasing')
+    || (st.filter === 'finished' && x.release === 'finished');
+
+  const watching = list.filter(x => x.watch === 'watching' && pass(x));
+  const planned = list.filter(x => x.watch === 'planned' && pass(x));
+  const done = list.filter(x => x.watch === 'completed' && pass(x));
+
+  const empty = '<div class="card"><div class="empty">'
+    + '<div class="empty-ic">' + icon('tune', 22) + '</div>'
+    + '<p class="empty-t">没有符合条件的作品</p>'
+    + '<p class="empty-d">当前的更新状态筛选下没有内容，换个条件试试。</p>'
+    + '<button class="btn btn-outlined btn-sm" data-act="filter" data-f="all">清除筛选</button>'
+    + '</div></div>';
+
+  let body = '';
+  if (!watching.length && !planned.length && !done.length) {
+    body = empty;
+  } else {
+    if (watching.length) {
+      body += '<section>' + secHead('正在观看', watching.length, null, null)
+        + '<div class="card"><div class="list">' + watching.map(seriesRow).join('') + '</div></div></section>';
+    }
+    if (planned.length) {
+      body += '<section>' + secHead('待看', planned.length, null, null)
+        + '<div class="card"><div class="list">' + planned.map(it =>
+            '<button class="mrow mrow-tight" data-act="open" data-id="' + it.id + '">'
+            + '<span class="od-fill od-stack" style="--od-gap:3px">'
+            +   '<span class="r-title od-truncate">' + esc(it.title) + '</span>'
+            +   '<span class="r-sub">' + it.total + ' 集 · ' + (it.release === 'releasing' ? '更新中' : '已完结') + '</span>'
+            + '</span>'
+            + '</button>').join('') + '</div></div></section>';
+    }
+    if (done.length) {
+      body += '<section><div class="card">'
+        + '<button class="mrow" data-act="toggleDone">'
+        + '<span class="od-fill od-row" style="--od-gap:8px"><span class="r-title">已看完</span>'
+        + '<span class="badge badge-neutral">' + done.length + '</span></span>'
+        + '<span class="chev" style="transform:rotate(' + (st.showDone ? 180 : 0) + 'deg)">' + icon('chevD', 20) + '</span>'
+        + '</button>'
+        + (st.showDone ? '<div class="list">' + done.map(it =>
+            '<button class="mrow mrow-tight" data-act="open" data-id="' + it.id + '">'
+            + '<span class="r-title od-truncate od-fill">' + esc(it.title) + '</span>'
+            + '<span class="r-meta od-nowrap">' + it.total + ' 集</span>'
+            + '</button>').join('') + '</div>' : '')
+        + '</div></section>';
+    }
+  }
+
+  return appbar('追剧')
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:18px">'
+    +   '<div class="mseg" role="tablist" aria-label="作品类型">'
+    +     segItem('动漫', 'data-act="kind" data-k="anime"', st.kind === 'anime')
+    +     segItem('美剧', 'data-act="kind" data-k="tv"', st.kind === 'tv')
+    +   '</div>'
+    +   '<div class="od-cluster" style="--od-gap:8px">'
+    +     ['all:全部', 'releasing:更新中', 'finished:已完结'].map(o => {
+            const parts = o.split(':');
+            return '<button class="chip" data-act="filter" data-f="' + parts[0] + '" aria-pressed="' + (st.filter === parts[0]) + '">'
+              + (st.filter === parts[0] ? icon('check', 18) : '') + parts[1] + '</button>';
+          }).join('')
+    +   '</div>'
+    +   body
+    +   '<div style="height:64px"></div>'
+    + '</div>'
+    + fab();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   电影
+   ══════════════════════════════════════════════════════════════ */
+function viewMovies(st) {
+  const list = st.data.movies.filter(x => st.mfilter === 'planned' ? x.watch === 'planned' : x.watch === 'seen');
+
+  const rows = list.map(it => {
+    return '<button class="mrow" data-act="open" data-id="' + it.id + '">'
+      + '<span class="od-fill od-stack" style="--od-gap:4px">'
+      +   '<span class="r-title od-truncate">' + esc(it.title) + '</span>'
+      +   '<span class="r-sub">' + it.year + ' · ' + it.runtime + ' 分钟</span>'
+      + '</span>'
+      + (it.rating > 0
+        ? '<span class="od-row od-nowrap" style="--od-gap:4px;color:var(--on-surface)">' + iconFill('star', 14) + '<span class="r-num">' + it.rating.toFixed(1) + '</span></span>'
+        : '')
+      + '</button>';
+  }).join('');
+
+  const empty = '<div class="card"><div class="empty">'
+    + '<div class="empty-ic">' + icon('film', 22) + '</div>'
+    + '<p class="empty-t">' + (st.mfilter === 'planned' ? '待看列表是空的' : '还没有看过的电影') + '</p>'
+    + '<p class="empty-d">' + (st.mfilter === 'planned' ? '添加一部想看的电影，它会出现在这里。' : '标记为已看后，电影会归档到这里。') + '</p>'
+    + '<button class="btn btn-outlined btn-sm" data-act="add">添加电影</button>'
+    + '</div></div>';
+
+  return appbar('电影')
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:18px">'
+    +   '<div class="mseg" role="tablist" aria-label="电影状态">'
+    +     segItem('待看', 'data-act="mfilter" data-f="planned"', st.mfilter === 'planned')
+    +     segItem('已看', 'data-act="mfilter" data-f="seen"', st.mfilter === 'seen')
+    +   '</div>'
+    +   (list.length ? '<div class="card"><div class="list">' + rows + '</div></div>' : empty)
+    +   '<div style="height:64px"></div>'
+    + '</div>'
+    + fab();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   详情
+   ══════════════════════════════════════════════════════════════ */
+function viewDetail(st) {
+  const it = findItem(st, st.id) || st.data.series[0];
+  const isMovie = !('total' in it);
+
+  if (isMovie) {
+    return appbar(it.title, {
+      small: true, back: true,
+      actions: '<button class="btn-icon" data-act="more" aria-label="更多操作">' + icon('more', 24) + '</button>'
+    })
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:16px">'
+    +   '<div class="card pad">'
+    +     '<div class="od-row" style="--od-gap:8px">'
+    +       '<span class="badge badge-neutral">电影</span>'
+    +       '<span class="r-meta">' + it.year + '</span>'
+    +     '</div>'
+    +     '<h2 class="detail-title">' + esc(it.title) + '</h2>'
+    +   '</div>'
+    +   '<div class="card pad od-stack" style="--od-gap:12px">'
+    +     '<span class="lbl">观看状态</span>'
+    +     '<div class="mseg" role="tablist">'
+    +       segItem('待看', 'data-act="mwatch" data-id="' + it.id + '" data-v="planned"', it.watch === 'planned')
+    +       segItem('已看', 'data-act="mwatch" data-id="' + it.id + '" data-v="seen"', it.watch === 'seen')
+    +     '</div>'
+    +   '</div>'
+    +   '<div class="card"><div class="list">'
+    +     '<div class="mrow"><span class="r-meta od-fill">上映年份</span><span class="r-val">' + it.year + '</span></div>'
+    +     '<div class="mrow"><span class="r-meta od-fill">时长</span><span class="r-val">' + it.runtime + ' 分钟</span></div>'
+    +     '<div class="mrow"><span class="r-meta od-fill">我的评分</span>'
+    +       '<span class="od-row" style="--od-gap:5px">'
+    +       (it.rating > 0
+          ? iconFill('star', 15) + '<span class="r-val">' + it.rating.toFixed(1) + '</span>'
+          : '<span class="r-meta">未评分</span>')
+    +       '</span></div>'
+    +   '</div></div>'
+    +   (it.watch === 'planned'
+        ? '<button class="btn btn-filled btn-block btn-lg" data-act="markSeen" data-id="' + it.id + '">标记为已看</button>'
+        : '<button class="btn btn-outlined btn-block btn-lg" data-act="markUnseen" data-id="' + it.id + '">移回待看</button>')
+    +   '<div style="height:8px"></div>'
+    + '</div>';
+  }
+
+  const p = pct(it.current, it.total);
+  return appbar(it.title, {
+    small: true, back: true,
+    actions: '<button class="btn-icon" data-act="more" aria-label="更多操作">' + icon('more', 24) + '</button>'
+  })
+  + '<div class="app-scroll screen-pad od-stack" style="--od-gap:16px">'
+  +   '<div class="card pad">'
+  +     '<div class="od-row" style="--od-gap:8px">'
+  +       '<span class="badge badge-neutral">' + KIND[it.kind] + '</span>'
+  +       statusBadge(it)
+  +       '<span class="r-meta" style="margin-left:auto">' + it.year + '</span>'
+  +     '</div>'
+  +     '<h2 class="detail-title">' + esc(it.title) + '</h2>'
+  +     '<p class="r-sub" style="margin:7px 0 0">共 ' + it.total + ' 集</p>'
+  +   '</div>'
+
+  +   '<div class="card pad od-stack" style="--od-gap:12px">'
+  +     '<span class="lbl">观看状态</span>'
+  +     '<div class="mseg" role="tablist" aria-label="观看状态">'
+  +       segItem('待看', 'data-act="win" data-v="planned"', it.watch === 'planned')
+  +       segItem('正在追', 'data-act="win" data-v="watching"', it.watch === 'watching')
+  +       segItem('已看完', 'data-act="win" data-v="completed"', it.watch === 'completed')
+  +     '</div>'
+  +   '</div>'
+
+  +   '<div class="card pad od-stack" style="--od-gap:14px">'
+  +     '<div class="od-row"><span class="lbl od-fill">观看进度</span><span class="r-num">' + p + '%</span></div>'
+  +     '<div class="stepper">'
+  +       '<button class="stepBtn" data-act="dec"' + (it.current <= 0 ? ' disabled' : '') + ' aria-label="减一集">' + icon('minus', 24) + '</button>'
+  +       '<span class="big-num"><b>' + it.current + '</b><em>/ ' + it.total + '</em></span>'
+  +       '<button class="stepBtn" data-act="inc"' + (it.current >= it.total ? ' disabled' : '') + ' aria-label="加一集">' + icon('plus', 24) + '</button>'
+  +     '</div>'
+  +     '<span class="prog"><i style="width:' + p + '%"></i></span>'
+  +   '</div>'
+
+  +   secHead('更新信息', null, null, null)
+  +   '<div class="card"><div class="list">'
+  +     '<div class="mrow"><span class="r-meta od-fill">更新状态</span><span class="r-val">' + (it.release === 'releasing' ? '更新中' : '已完结') + '</span></div>'
+  +     '<div class="mrow"><span class="r-meta od-fill">总集数</span><span class="r-val">' + it.total + ' 集</span></div>'
+  +     (it.weekday
+        ? '<div class="mrow"><span class="r-meta od-fill">更新时间</span><span class="r-val">' + WEEK[it.weekday - 1] + ' · ' + it.time + '</span></div>'
+          + '<div class="mrow"><span class="r-meta od-fill">下次更新</span><span class="r-val">' + nextText(it) + '</span></div>'
+        : '')
+  +   '</div></div>'
+
+  +   '<button class="btn btn-filled btn-block btn-lg" data-act="markDone" data-id="' + it.id + '"'
+  +     (it.watch === 'completed' ? ' disabled' : '') + '>'
+  +     (it.watch === 'completed' ? '已看完' : '标记为已看完') + '</button>'
+  +   '<div class="od-row" style="--od-gap:10px">'
+  +     '<button class="btn btn-outlined od-fill" style="height:44px" data-act="editInfo" data-id="' + it.id + '">' + icon('pencil', 18) + '编辑信息</button>'
+  +     '<button class="btn btn-outlined btn-error od-fill" style="height:44px" data-act="del" data-id="' + it.id + '">' + icon('trash', 18) + '删除</button>'
+  +   '</div>'
+  +   '<div style="height:8px"></div>'
+  + '</div>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   添加 / 编辑
+   ══════════════════════════════════════════════════════════════ */
+function viewForm(st) {
+  const d = st.draft;
+  const isEdit = !!st.editId;
+  const kindSeg = '<div class="mseg" role="tablist" aria-label="作品类型">'
+    + ['anime:动漫', 'tv:美剧', 'movie:电影'].map(o => {
+        const parts = o.split(':');
+        return segItem(parts[1], 'data-act="dkind" data-k="' + parts[0] + '"', d.kind === parts[0]);
+      }).join('')
+    + '</div>';
+
+  const seriesFields = '<div class="form-sec">'
+    + '<div class="form-sec-hd">剧集信息</div>'
+    + '<label class="field"><span class="f-lbl">总集数</span>'
+    +   '<input class="minput" inputmode="numeric" data-inp="total" value="' + esc(d.total) + '" placeholder="例如 24" /></label>'
+    + '<label class="field"><span class="f-lbl">已观看</span>'
+    +   '<input class="minput" inputmode="numeric" data-inp="current" value="' + esc(d.current) + '" placeholder="0" /></label>'
+    + '<div class="field"><span class="f-lbl">个人观看状态</span>'
+    +   '<div class="sel-wrap"><select class="minput sel" data-inp="watch">'
+    +     ['planned:待看', 'watching:正在追', 'completed:已看完'].map(o => {
+            const parts = o.split(':');
+            return '<option value="' + parts[0] + '"' + (d.watch === parts[0] ? ' selected' : '') + '>' + parts[1] + '</option>';
+          }).join('')
+    +   '</select><span class="sel-chev">' + icon('chevD', 20) + '</span></div></div>'
+    + '<div class="field"><span class="f-lbl">作品更新状态</span>'
+    +   '<div class="mseg" role="tablist">'
+    +     segItem('更新中', 'data-act="drelease" data-v="releasing"', d.release === 'releasing')
+    +     segItem('已完结', 'data-act="drelease" data-v="finished"', d.release === 'finished')
+    +   '</div></div>'
+    + (d.release === 'releasing'
+        ? '<div class="field"><span class="f-lbl">更新时间</span>'
+          + '<button class="time-trigger" data-act="openTime">'
+          +   '<span class="od-fill od-nowrap">' + WEEK[(d.weekday || 5) - 1] + ' · ' + (d.time || '20:00') + '</span>'
+          +   '<span class="chev">' + icon('chevR', 20) + '</span>'
+          + '</button>'
+          + '<span class="f-help">每周更新，用于「即将更新」排序。观看进度不在这里改。</span></div>'
+        : '<p class="f-help">已完结的作品不需要设置更新时间。</p>')
+    + '</div>';
+
+  const movieFields = '<div class="form-sec">'
+    + '<div class="form-sec-hd">电影信息</div>'
+    + '<label class="field"><span class="f-lbl">时长（分钟）</span>'
+    +   '<input class="minput" inputmode="numeric" data-inp="runtime" value="' + esc(d.runtime) + '" placeholder="例如 166" /></label>'
+    + '<label class="field"><span class="f-lbl">个人评分（可选）</span>'
+    +   '<input class="minput" inputmode="decimal" data-inp="rating" value="' + esc(d.rating) + '" placeholder="0 – 5" /></label>'
+    + '</div>';
+
+  return '<header class="topbar">'
+    + '<button class="btn-icon" data-act="cancelForm" aria-label="关闭">' + icon('close', 24) + '</button>'
+    + '<h1 class="sm od-truncate">' + (isEdit ? '编辑作品' : '添加作品') + '</h1>'
+    + '<div class="topbar-actions"><button class="btn btn-text" data-act="save">保存</button></div>'
+    + '</header>'
+    + '<div class="app-scroll screen-pad">'
+    + '<div class="form">'
+    +   '<label class="field"><span class="f-lbl">作品名称<span class="req">*</span></span>'
+    +     '<input class="minput' + (d.touched && !d.title.trim() ? ' is-error' : '') + '" data-inp="title" value="' + esc(d.title) + '" placeholder="输入名称" />'
+    +     (d.touched && !d.title.trim() ? '<span class="f-err">请填写作品名称后保存</span>' : '')
+    +   '</label>'
+    +   '<div class="field"><span class="f-lbl">类型</span>' + kindSeg + '</div>'
+    +   '<label class="field"><span class="f-lbl">上映年份</span>'
+    +     '<input class="minput" inputmode="numeric" data-inp="year" value="' + esc(d.year) + '" placeholder="例如 2024" /></label>'
+    +   (d.kind === 'movie' ? movieFields : seriesFields)
+    +   '<label class="field"><span class="f-lbl">备注</span>'
+    +     '<textarea class="minput" data-inp="note" placeholder="可选">' + esc(d.note) + '</textarea></label>'
+    +   '<div style="height:12px"></div>'
+    + '</div></div>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   搜索
+   ══════════════════════════════════════════════════════════════ */
+function matchQuery(st) {
+  const q = (st.q || '').trim().toLowerCase();
+  if (!q) return null;
+  const hit = (x) => x.title.toLowerCase().indexOf(q) !== -1;
+  return {
+    anime: st.data.series.filter(x => x.kind === 'anime' && hit(x)),
+    tv: st.data.series.filter(x => x.kind === 'tv' && hit(x)),
+    movie: st.data.movies.filter(hit)
+  };
+}
+
+function resultRows(list) {
+  return list.map(it => {
+    const sub = ('total' in it)
+      ? KIND[it.kind] + ' · ' + it.year + ' · ' + it.total + ' 集'
+      : '电影 · ' + it.year + ' · ' + it.runtime + ' 分钟';
+    return '<button class="mrow mrow-tight" data-act="open" data-id="' + it.id + '">'
+      + '<span class="od-fill od-stack" style="--od-gap:3px">'
+      +   '<span class="r-title od-truncate">' + esc(it.title) + '</span>'
+      +   '<span class="r-sub">' + sub + '</span>'
+      + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+function resultsHTML(st) {
+  const m = matchQuery(st);
+  if (!m) {
+    return '<div class="empty">'
+      + '<div class="empty-ic">' + icon('search', 22) + '</div>'
+      + '<p class="empty-t">输入作品名称开始搜索</p>'
+      + '<p class="empty-d">动漫、美剧与电影一起搜，按标题匹配。</p>'
+      + '</div>';
+  }
+  if (!m.anime.length && !m.tv.length && !m.movie.length) {
+    return '<div class="empty">'
+      + '<div class="empty-ic">' + icon('inbox', 22) + '</div>'
+      + '<p class="empty-t od-truncate" style="max-width:100%">没有找到「' + esc(st.q.trim()) + '」</p>'
+      + '<p class="empty-d">换个关键词，或检查作品名称是否完整。</p>'
+      + '</div>';
+  }
+  const grp = (label, list) => {
+    if (!list.length) return '';
+    return '<section>' + secHead(label, list.length, null, null)
+      + '<div class="card"><div class="list">' + resultRows(list) + '</div></div></section>';
+  };
+  return grp('动漫', m.anime) + grp('美剧', m.tv) + grp('电影', m.movie);
+}
+
+function viewSearch(st) {
+  const has = (st.q || '').trim().length > 0;
+  return '<header class="topbar" style="padding-right:12px">'
+    + '<button class="btn-icon" data-act="cancelSearch" aria-label="返回">' + icon('arrowBack', 24) + '</button>'
+    + '<div class="searchbox">'
+    +   '<span class="sb-ic">' + icon('search', 22) + '</span>'
+    +   '<input class="sb-input" type="text" data-inp="q" value="' + esc(st.q) + '"'
+    +     ' placeholder="搜索作品名称" aria-label="搜索作品名称" />'
+    +   '<button class="sb-clear" data-act="clearQ" aria-label="清空搜索"' + (has ? '' : ' hidden') + '>'
+    +     icon('close', 18) + '</button>'
+    + '</div>'
+    + '</header>'
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:20px" data-results>'
+    +   resultsHTML(st)
+    + '</div>';
+}
+
+function refreshSearch(frame) {
+  const st = frame._st;
+  const box = frame.querySelector('[data-results]');
+  if (box) box.innerHTML = resultsHTML(st);
+  const clear = frame.querySelector('.sb-clear');
+  if (clear) {
+    if ((st.q || '').trim()) clear.removeAttribute('hidden');
+    else clear.setAttribute('hidden', '');
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   更新时间设置
+   ══════════════════════════════════════════════════════════════ */
+function viewTime(st) {
+  const td = st.timeDraft || { weekday: 5, hour: 20, minute: 0 };
+
+  const weekRows = WEEK.map((w, i) => {
+    const on = td.weekday === i + 1;
+    return '<button class="mrow row" role="radio" data-act="pickW" data-v="' + (i + 1) + '" aria-checked="' + on + '">'
+      + '<span class="radio" aria-hidden="true"></span>'
+      + '<span class="r-title od-fill" style="font-size:15px">' + w + '</span>'
+      + '</button>';
+  }).join('');
+
+  const wheel = (key, from, to, val, label) => {
+    let items = '';
+    for (let n = from; n <= to; n++) {
+      items += '<button class="wheel-item" role="option" data-act="wheelHit" data-k="' + key + '" data-v="' + n + '"'
+        + ' aria-selected="' + (n === val) + '">' + pad2(n) + '</button>';
+    }
+    return '<div class="wheel" data-wheel="' + key + '" role="listbox" aria-label="' + label + '">'
+      + '<div class="wheel-pad"></div>' + items + '<div class="wheel-pad"></div>'
+      + '</div>';
+  };
+
+  return '<header class="topbar">'
+    + '<button class="btn-icon" data-act="cancelTime" aria-label="取消">' + icon('close', 24) + '</button>'
+    + '<h1 class="sm od-truncate">更新时间</h1>'
+    + '<div class="topbar-actions"><button class="btn btn-text" data-act="doneTime">完成</button></div>'
+    + '</header>'
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:18px">'
+    +   '<div class="card pad">'
+    +     '<div class="time-preview" data-preview>' + pad2(td.hour) + ':' + pad2(td.minute) + '</div>'
+    +     '<div class="wheel-row">'
+    +       '<div class="wheel-band"></div>'
+    +       wheel('hour', 0, 23, td.hour, '小时')
+    +       '<span class="wheel-sep">:</span>'
+    +       wheel('minute', 0, 59, td.minute, '分钟')
+    +     '</div>'
+    +   '</div>'
+    +   secHead('每周更新日', null, null, null)
+    +   '<div class="card" role="radiogroup" aria-label="每周更新日"><div class="list">' + weekRows + '</div></div>'
+    +   '<p class="f-help" style="padding:0 4px">用于「即将更新」排序与首页提醒，不影响观看进度。</p>'
+    +   '<div style="height:8px"></div>'
+    + '</div>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   我的
+   ══════════════════════════════════════════════════════════════ */
+function viewProfile(st) {
+  const s = st.data.series, m = st.data.movies;
+  const animeDone = s.filter(x => x.kind === 'anime' && x.watch === 'completed').length;
+  const tvDone = s.filter(x => x.kind === 'tv' && x.watch === 'completed').length;
+  const movDone = m.filter(x => x.watch === 'seen').length;
+  const watching = s.filter(x => x.watch === 'watching').length;
+  const planned = s.filter(x => x.watch === 'planned').length + m.filter(x => x.watch === 'planned').length;
+  const followSystem = st.pref === 'system';
+  const isDark = st.theme === 'dark';
+
+  const statRow = (label, value) =>
+    '<div class="mrow mrow-tight"><span class="od-fill r-title" style="font-size:15px">' + label + '</span><span class="r-val">' + value + '</span></div>';
+
+  return appbar('我的')
+    + '<div class="app-scroll screen-pad od-stack" style="--od-gap:20px">'
+
+    + '<section>' + secHead('观看统计', null, null, null)
+    +   '<div class="card"><div class="list">'
+    +     statRow('动漫已看完', animeDone)
+    +     statRow('美剧已看完', tvDone)
+    +     statRow('电影已看', movDone)
+    +     statRow('正在追', watching)
+    +     statRow('待看', planned)
+    +   '</div></div></section>'
+
+    + '<section>' + secHead('外观', null, null, null)
+    +   '<div class="card"><div class="list">'
+    +     '<div class="mrow"><span class="od-fill od-stack" style="--od-gap:3px">'
+    +       '<span class="r-title" style="font-size:15px">跟随系统</span>'
+    +       '<span class="r-sub">随 Android 深色主题自动切换</span></span>'
+    +       '<button class="msw" role="switch" data-act="pref" aria-checked="' + followSystem + '" aria-label="跟随系统"></button>'
+    +     '</div>'
+    +     '<div class="mrow"><span class="od-fill od-stack" style="--od-gap:3px">'
+    +       '<span class="r-title" style="font-size:15px">深色外观</span>'
+    +       '<span class="r-sub">' + (followSystem ? '由系统决定' : '手动切换') + '</span></span>'
+    +       '<button class="msw" role="switch" data-act="dark" aria-checked="' + isDark + '"'
+    +         (followSystem ? ' disabled' : '') + ' aria-label="深色外观"></button>'
+    +     '</div>'
+    +   '</div></div></section>'
+
+    + '<section>' + secHead('设置', null, null, null)
+    +   '<div class="card"><div class="list">'
+    +     '<div class="mrow"><span class="od-fill od-row" style="--od-gap:14px">'
+    +       '<span style="color:var(--on-surface-variant);display:flex">' + icon('bell', 22) + '</span>'
+    +       '<span class="r-title" style="font-size:15px">更新提醒</span></span>'
+    +       '<button class="msw" role="switch" data-act="remind" aria-checked="' + (st.remind !== false) + '" aria-label="更新提醒"></button>'
+    +     '</div>'
+    +     '<button class="mrow" data-act="toast" data-msg="导出功能在开发中">'
+    +       '<span class="od-fill od-row" style="--od-gap:14px">'
+    +       '<span style="color:var(--on-surface-variant);display:flex">' + icon('sync', 22) + '</span>'
+    +       '<span class="r-title" style="font-size:15px">数据导入与导出</span></span>'
+    +       '</button>'
+    +     '<button class="mrow" data-act="toast" data-msg="ReelTrack 1.0 · Compose 构建">'
+    +       '<span class="od-fill od-row" style="--od-gap:14px">'
+    +       '<span style="color:var(--on-surface-variant);display:flex">' + icon('info', 22) + '</span>'
+    +       '<span class="r-title" style="font-size:15px">关于 ReelTrack</span></span>'
+    +       '</button>'
+    +   '</div></div></section>'
+
+    + '<p class="r-sub" style="text-align:center;padding:2px 0 8px">Material 3 · 版本 1.0</p>'
+    + '</div>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   弹层
+   ══════════════════════════════════════════════════════════════ */
+function overlayHTML(st) {
+  if (!st.overlay) return '';
+  const ov = st.overlay;
+
+  if (ov.type === 'actions') {
+    const it = findItem(st, ov.id);
+    const isMovie = it && !('total' in it);
+    return '<div class="ov ov-bottom"><div class="scrim" data-act="closeOv"></div>'
+      + '<div class="sheet" role="dialog" aria-modal="true" aria-label="更多操作">'
+      +   '<div class="grabber"></div>'
+      +   '<p class="sheet-title">' + esc(it ? it.title : '') + '</p>'
+      +   '<div class="list">'
+      +     '<button class="mrow" data-act="editInfo" data-id="' + ov.id + '">' + icon('pencil', 20) + '编辑信息</button>'
+      +     (isMovie
+            ? (it.watch === 'planned'
+                ? '<button class="mrow" data-act="markSeen" data-id="' + ov.id + '">' + icon('check', 20) + '标记为已看</button>'
+                : '<button class="mrow" data-act="markUnseen" data-id="' + ov.id + '">' + icon('chevL', 20) + '移回待看</button>')
+            : '<button class="mrow" data-act="markDone" data-id="' + ov.id + '">' + icon('check', 20) + '标记为已看完</button>')
+      +     '<button class="mrow danger" data-act="del" data-id="' + ov.id + '">' + icon('trash', 20) + '删除作品</button>'
+      +   '</div>'
+      + '</div></div>';
+  }
+
+  if (ov.type === 'confirmDone') {
+    const it = findItem(st, ov.id);
+    return '<div class="ov ov-center"><div class="scrim" data-act="closeOv"></div>'
+      + '<div class="dialog" role="dialog" aria-modal="true" aria-label="标记为已看完">'
+      +   '<h3>标记为已看完？</h3>'
+      +   '<p>《' + esc(it ? it.title : '') + '》会移到「已看完」，进度更新为 ' + (it ? it.total : 0) + ' / ' + (it ? it.total : 0) + ' 集。</p>'
+      +   '<div class="dialog-actions">'
+      +     '<button class="btn btn-text" data-act="closeOv">取消</button>'
+      +     '<button class="btn btn-text" data-act="doDone" data-id="' + ov.id + '">确认</button>'
+      +   '</div>'
+      + '</div></div>';
+  }
+
+  if (ov.type === 'confirmDelete') {
+    const it = findItem(st, ov.id);
+    return '<div class="ov ov-center"><div class="scrim" data-act="closeOv"></div>'
+      + '<div class="dialog" role="dialog" aria-modal="true" aria-label="删除作品">'
+      +   '<h3>删除《' + esc(it ? it.title : '') + '》？</h3>'
+      +   '<p>删除后无法恢复，观看进度与更新时间也会一起清除。</p>'
+      +   '<div class="dialog-actions">'
+      +     '<button class="btn btn-text" data-act="closeOv">取消</button>'
+      +     '<button class="btn btn-text" style="color:var(--error)" data-act="doDelete" data-id="' + ov.id + '">删除</button>'
+      +   '</div>'
+      + '</div></div>';
+  }
+
+  return '';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   渲染
+   ══════════════════════════════════════════════════════════════ */
+function bodyFor(st) {
+  switch (st.view) {
+    case 'series':  return viewSeries(st);
+    case 'movies':  return viewMovies(st);
+    case 'profile': return viewProfile(st);
+    case 'detail':  return viewDetail(st);
+    case 'search':  return viewSearch(st);
+    case 'time':    return viewTime(st);
+    case 'add':
+    case 'edit':    return viewForm(st);
+    default:        return viewHome(st);
+  }
+}
+
+function render(frame) {
+  const st = frame._st;
+  frame.dataset.theme = st.theme;
+  frame.classList.toggle('m3-light', st.theme === 'light');
+  frame.classList.toggle('m3-dark', st.theme === 'dark');
+
+  const scroller = frame.querySelector('.app-scroll');
+  if (scroller && frame._view) st.scroll[frame._view] = scroller.scrollTop;
+
+  const bare = st.view === 'add' || st.view === 'edit' || st.view === 'search' || st.view === 'time';
+
+  frame.querySelector('[data-app]').innerHTML =
+    bodyFor(st) + (bare ? '' : navbar(st));
+
+  frame.querySelector('[data-ov]').innerHTML = overlayHTML(st)
+    + (st.toast ? '<div class="snackbar" role="status">' + icon('check', 20) + '<span class="od-fill">' + esc(st.toast) + '</span></div>' : '');
+
+  const ns = frame.querySelector('.app-scroll');
+  if (ns) ns.scrollTop = st.scroll[st.view] || 0;
+  frame._view = st.view;
+
+  initWheels(frame);
+}
+
+/* 滚轮定位与吸附：只在更新时间页执行 */
+function initWheels(frame) {
+  const st = frame._st;
+  if (st.view !== 'time' || !st.timeDraft) return;
+
+  frame.querySelectorAll('[data-wheel]').forEach(w => {
+    const key = w.dataset.wheel;
+    const items = Array.prototype.slice.call(w.querySelectorAll('.wheel-item'));
+    const val = key === 'hour' ? st.timeDraft.hour : st.timeDraft.minute;
+    const start = items.findIndex(b => Number(b.dataset.v) === val);
+    if (start >= 0) w.scrollTop = start * 44;
+
+    w.addEventListener('scroll', () => {
+      const i = Math.round(w.scrollTop / 44);
+      const item = items[i];
+      if (!item) return;
+      const v = Number(item.dataset.v);
+      const cur = key === 'hour' ? st.timeDraft.hour : st.timeDraft.minute;
+      if (cur === v) return;
+      if (key === 'hour') st.timeDraft.hour = v;
+      else st.timeDraft.minute = v;
+      items.forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+      const pv = frame.querySelector('[data-preview]');
+      if (pv) pv.textContent = pad2(st.timeDraft.hour) + ':' + pad2(st.timeDraft.minute);
+    }, { passive: true });
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   交互
+   ══════════════════════════════════════════════════════════════ */
+function act(frame, ds) {
+  const st = frame._st;
+  const id = ds.id || st.id;
+  st.toast = '';
+
+  switch (ds.act) {
+    case 'tab':
+      st.view = ds.v;
+      st.overlay = null;
+      break;
+
+    case 'open':
+      st.from = st.view;
+      st.id = ds.id || st.id;
+      st.overlay = null;
+      st.view = 'detail';
+      break;
+
+    case 'back':
+      st.overlay = null;
+      st.editId = null;
+      st.view = st.from || 'home';
+      break;
+
+    case 'kind':
+      st.kind = ds.k;
+      st.filter = 'all';
+      break;
+    case 'filter': st.filter = ds.f; break;
+    case 'mfilter': st.mfilter = ds.f; break;
+    case 'toggleDone': st.showDone = !st.showDone; break;
+
+    case 'add':
+      st.from = st.view === 'detail' ? (st.from || 'home') : st.view;
+      st.draft = blankDraft(st.view === 'movies' ? 'movie' : 'anime');
+      st.editId = null;
+      st.view = 'add';
+      st.overlay = null;
+      break;
+
+    case 'search':
+      st.searchFrom = st.view;
+      st.q = '';
+      st.view = 'search';
+      st.overlay = null;
+      break;
+
+    case 'cancelSearch':
+      st.view = st.searchFrom || 'home';
+      break;
+
+    case 'clearQ': {
+      st.q = '';
+      st.toast = '';
+      const inp = frame.querySelector('.sb-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      refreshSearch(frame);
+      return;
+    }
+
+    case 'openTime': {
+      const d = st.draft;
+      if (!d) break;
+      const t = String(d.time || '20:00').split(':');
+      st.timeDraft = {
+        weekday: Number(d.weekday) || 5,
+        hour: Number(t[0]) || 0,
+        minute: Number(t[1]) || 0
+      };
+      st.view = 'time';
+      break;
+    }
+    case 'pickW': st.timeDraft.weekday = Number(ds.v); break;
+    case 'wheelHit': {
+      const k = ds.k;
+      const v = Number(ds.v);
+      if (!st.timeDraft) break;
+      if (k === 'hour') st.timeDraft.hour = v;
+      else st.timeDraft.minute = v;
+      const w = frame.querySelector('[data-wheel="' + k + '"]');
+      if (w) {
+        w.scrollTop = v * 44;
+        w.querySelectorAll('.wheel-item').forEach(b => {
+          b.setAttribute('aria-selected', String(Number(b.dataset.v) === v));
+        });
+      }
+      const pv = frame.querySelector('[data-preview]');
+      if (pv) pv.textContent = pad2(st.timeDraft.hour) + ':' + pad2(st.timeDraft.minute);
+      return;
+    }
+    case 'doneTime': {
+      const td = st.timeDraft;
+      if (st.draft && td) {
+        st.draft.weekday = td.weekday;
+        st.draft.time = pad2(td.hour) + ':' + pad2(td.minute);
+      }
+      st.view = st.editId ? 'edit' : 'add';
+      break;
+    }
+    case 'cancelTime':
+      st.view = st.editId ? 'edit' : 'add';
+      break;
+
+    case 'inc': {
+      const it = findSeries(st, id);
+      if (!it || it.current >= it.total) break;
+      it.current += 1;
+      if (it.watch === 'planned') it.watch = 'watching';
+      if (it.current === it.total && it.total > 0) {
+        st.overlay = { type: 'confirmDone', id: it.id, auto: true };
+      }
+      break;
+    }
+    case 'dec': {
+      const it = findSeries(st, id);
+      if (!it || it.current <= 0) break;
+      it.current -= 1;
+      break;
+    }
+    case 'win': {
+      const it = findSeries(st, id);
+      if (!it) break;
+      it.watch = ds.v;
+      if (ds.v === 'completed') it.current = it.total;
+      if (ds.v === 'planned') it.current = 0;
+      break;
+    }
+    case 'markDone': {
+      const it = findItem(st, id);
+      if (!it) break;
+      st.overlay = { type: 'confirmDone', id: it.id };
+      break;
+    }
+    case 'doDone': {
+      const it = findItem(st, id);
+      if (it) {
+        it.watch = 'completed';
+        if ('total' in it) it.current = it.total;
+      }
+      st.overlay = null;
+      st.toast = '已标记为已看完';
+      break;
+    }
+    case 'markSeen': {
+      const it = st.data.movies.find(x => x.id === id);
+      if (it) { it.watch = 'seen'; st.overlay = null; st.toast = '已标记为已看'; }
+      break;
+    }
+    case 'markUnseen': {
+      const it = st.data.movies.find(x => x.id === id);
+      if (it) { it.watch = 'planned'; st.overlay = null; st.toast = '已移回待看'; }
+      break;
+    }
+    case 'mwatch': {
+      const it = st.data.movies.find(x => x.id === id);
+      if (it) it.watch = ds.v;
+      break;
+    }
+
+    case 'more': st.overlay = { type: 'actions', id: id }; break;
+    case 'del': st.overlay = { type: 'confirmDelete', id: ds.id || id }; break;
+    case 'doDelete': {
+      const sid = ds.id;
+      st.data.series = st.data.series.filter(x => x.id !== sid);
+      st.data.movies = st.data.movies.filter(x => x.id !== sid);
+      st.overlay = null;
+      st.editId = null;
+      st.view = st.from || 'home';
+      st.toast = '已删除';
+      break;
+    }
+    case 'closeOv': st.overlay = null; break;
+
+    case 'dkind': st.draft.kind = ds.k; break;
+    case 'drelease': st.draft.release = ds.v; break;
+    case 'editInfo': {
+      const it = findItem(st, ds.id || id);
+      if (!it) break;
+      st.editId = it.id;
+      st.draft = draftFromItem(it);
+      st.overlay = null;
+      st.view = 'edit';
+      break;
+    }
+    case 'save': {
+      const d = st.draft;
+      const title = d.title.trim();
+      if (!title) { d.touched = true; break; }
+
+      if (st.editId) {
+        st.data.series = st.data.series.filter(x => x.id !== st.editId);
+        st.data.movies = st.data.movies.filter(x => x.id !== st.editId);
+      }
+
+      if (d.kind === 'movie') {
+        const rec = {
+          id: st.editId || ('m_' + Date.now()),
+          title: title,
+          year: parseInt(d.year, 10) || 0,
+          runtime: parseInt(d.runtime, 10) || 0,
+          watch: (d.watch === 'completed' || d.watch === 'watching') ? 'seen' : d.watch,
+          rating: Math.min(5, Math.max(0, parseFloat(d.rating) || 0))
+        };
+        st.data.movies.unshift(rec);
+        st.id = rec.id;
+      } else {
+        const total = Math.max(0, parseInt(d.total, 10) || 0);
+        let cur = Math.min(total, Math.max(0, parseInt(d.current, 10) || 0));
+        if (d.watch === 'completed') cur = total;
+        if (d.watch === 'planned') cur = 0;
+        const rec = {
+          id: st.editId || ('s_' + Date.now()),
+          kind: d.kind,
+          title: title,
+          year: parseInt(d.year, 10) || 0,
+          total: total,
+          current: cur,
+          watch: d.watch,
+          release: d.release,
+          weekday: d.release === 'releasing' ? Number(d.weekday) : null,
+          time: d.release === 'releasing' ? d.time : null
+        };
+        st.data.series.unshift(rec);
+        st.id = rec.id;
+      }
+      st.view = 'detail';
+      st.editId = null;
+      st.toast = '已保存';
+      break;
+    }
+    case 'cancelForm':
+      st.view = st.editId ? 'detail' : (st.from || 'home');
+      st.editId = null;
+      break;
+
+    case 'dark':
+      st.theme = st.theme === 'dark' ? 'light' : 'dark';
+      break;
+    case 'pref':
+      if (st.pref === 'system') st.pref = 'manual';
+      else { st.pref = 'system'; st.theme = st.sceneTheme; }
+      break;
+    case 'remind': st.remind = st.remind === false; break;
+    case 'toast': st.toast = ds.msg || ''; break;
+
+    default: break;
+  }
+
+  render(frame);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   挂载
+   ══════════════════════════════════════════════════════════════ */
+function mount(frame) {
+  const st = makeState(frame.dataset.scene, frame.dataset.theme);
+  frame._st = st;
+
+  frame.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !frame.contains(el)) return;
+    e.preventDefault();
+    act(frame, el.dataset);
+  });
+
+  frame.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-inp]');
+    if (!el) return;
+    const stx = frame._st;
+    if (el.dataset.inp === 'q') {
+      stx.q = el.value;
+      refreshSearch(frame);
+      return;
+    }
+    if (!stx.draft) return;
+    stx.draft[el.dataset.inp] = el.value;
+    stx.draft.touched = false;
+    if (el.dataset.inp === 'title' && el.classList.contains('is-error')) {
+      const err = el.parentElement.querySelector('.f-err');
+      if (err && el.value.trim()) { el.classList.remove('is-error'); err.remove(); }
+    }
+  });
+
+  frame.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-inp]');
+    if (!el) return;
+    const stx = frame._st;
+    if (!stx.draft) return;
+    if (el.tagName === 'SELECT') {
+      stx.draft[el.dataset.inp] = el.value;
+    }
+  });
+
+  render(frame);
+}
+
+/* 帧骨架：Android 手机构建 */
+function frameHTML(scene, theme) {
+  const scheme = theme === 'dark' ? 'm3-dark' : 'm3-light';
+  return '<div class="phone-frame ' + scheme + '" data-frame data-scene="' + scene + '" data-theme="' + theme + '">'
+    + '<span class="hardware-button volume" aria-hidden="true"></span>'
+    + '<span class="hardware-button power" aria-hidden="true"></span>'
+    + '<section class="phone-screen">'
+    +   '<main class="phone-content"><div class="app" data-app></div></main>'
+    +   '<div class="status-bar" aria-hidden="true">'
+    +     '<span class="status-time">9:41</span>'
+    +     '<span class="status-cutout-zone"></span>'
+    +     '<span class="status-icons">'
+    +       '<svg class="wifi" viewBox="0 0 16 12"><path d="M8 11.4 6.55 9.95a2.05 2.05 0 0 1 2.9 0L8 11.4Zm3.58-3.55-1.16 1.16a3.43 3.43 0 0 0-4.84 0L4.42 7.85a5.08 5.08 0 0 1 7.16 0Zm3-2.95-1.16 1.16a7.67 7.67 0 0 0-10.84 0L1.42 4.9a9.31 9.31 0 0 1 13.16 0Z"/></svg>'
+    +       '<svg class="cellular" viewBox="0 0 14 12"><path d="M1 11h2V8.5H1V11Zm3.35 0h2V6H4.35v5Zm3.35 0h2V3.5h-2V11Zm3.35 0h2V1h-2v10Z"/></svg>'
+    +       '<svg class="battery" viewBox="0 0 9 14"><path d="M3 0h3v1H3V0ZM2 1.5h5a1.25 1.25 0 0 1 1.25 1.25v9.75A1.5 1.5 0 0 1 6.75 14h-4.5a1.5 1.5 0 0 1-1.5-1.5V2.75A1.25 1.25 0 0 1 2 1.5Z"/></svg>'
+    +     '</span>'
+    +   '</div>'
+    +   '<div class="punch-hole" aria-hidden="true"></div>'
+    +   '<div class="gesture-indicator" aria-hidden="true"></div>'
+    +   '<div data-ov></div>'
+    + '</section></div>';
+}
+
+/* 画板 */
+const SCENES = [
+  { scene: 'home',    label: '首页',         compose: 'HomeScreen' },
+  { scene: 'series',  label: '追剧',         compose: 'SeriesScreen' },
+  { scene: 'movies',  label: '电影',         compose: 'MoviesScreen' },
+  { scene: 'detail',  label: '剧集详情',     compose: 'TitleDetailScreen' },
+  { scene: 'add',     label: '添加作品',     compose: 'TitleFormScreen' },
+  { scene: 'time',    label: '更新时间设置', compose: 'UpdateTimeScreen' },
+  { scene: 'search',  label: '搜索',         compose: 'SearchScreen' },
+  { scene: 'profile', label: '我的',         compose: 'ProfileScreen' }
+];
+
+const board = document.getElementById('board');
+const frag = document.createDocumentFragment();
+
+SCENES.forEach((s, i) => {
+  const group = document.createElement('div');
+  group.className = 'frame-group';
+  group.innerHTML = '<div class="group-hd"><h3>' + String(i + 1).padStart(2, '0') + '　' + s.label + '</h3>'
+    + '<span>' + s.compose + '</span></div>'
+    + '<div class="frame-row">'
+    +   '<article class="frame-cell"><div class="cell-cap"><b>浅色</b><code>light</code></div>'
+    +     '<div class="mount" data-scene="' + s.scene + '" data-theme="light"></div></article>'
+    +   '<article class="frame-cell"><div class="cell-cap"><b>深色</b><code>dark</code></div>'
+    +     '<div class="mount" data-scene="' + s.scene + '" data-theme="dark"></div></article>'
+    + '</div>';
+  frag.appendChild(group);
+});
+board.appendChild(frag);
+
+board.querySelectorAll('.mount').forEach(m => {
+  m.innerHTML = frameHTML(m.dataset.scene, m.dataset.theme);
+  mount(m.querySelector('[data-frame]'));
+});
+
+/* ══════════════════════════════════════════════════════════════
+   色板
+   ══════════════════════════════════════════════════════════════ */
+const SWATCHES = [
+  { name: 'primary',              light: '#3F5687', dark: '#B4C5FF', use: '主要动作、进度、选中', compose: 'ColorScheme.primary' },
+  { name: 'on-primary',           light: '#FFFFFF', dark: '#0B2C6B', use: '主色上的文字', compose: 'onPrimary' },
+  { name: 'primary-container',    light: '#DAE2FF', dark: '#2A4585', use: 'FAB、柔和填充', compose: 'primaryContainer' },
+  { name: 'secondary-container',  light: '#DEE2F2', dark: '#424659', use: '选中段、筛选胶囊、导航指示器', compose: 'secondaryContainer' },
+  { name: 'tertiary-container',   light: '#FFDEA6', dark: '#5C4300', use: '更新中状态', compose: 'tertiaryContainer' },
+  { name: 'surface',              light: '#FBF8FF', dark: '#121318', use: '页面底色', compose: 'Scaffold.backgroundColor' },
+  { name: 'surface-container-low',light: '#F5F2FA', dark: '#1A1B21', use: '底部面板、次级容器', compose: 'surfaceContainerLow' },
+  { name: 'surface-container',    light: '#EFEDF6', dark: '#1E1F25', use: '卡片、列表容器', compose: 'surfaceContainer' },
+  { name: 'surface-container-highest', light: '#E3E1EA', dark: '#33353B', use: '填充输入框、分段轨道、进度轨道', compose: 'surfaceContainerHighest' },
+  { name: 'on-surface',           light: '#1A1B21', dark: '#E4E1E9', use: '主文本', compose: 'onSurface' },
+  { name: 'on-surface-variant',   light: '#45464F', dark: '#C5C6D0', use: '次要文本、图标', compose: 'onSurfaceVariant' },
+  { name: 'outline-variant',      light: '#C5C6D0', dark: '#45464F', use: '卡片分割线、描边', compose: 'outlineVariant' },
+  { name: 'error',                light: '#BA1A1A', dark: '#FFB4AB', use: '删除、错误提示', compose: 'ColorScheme.error' }
+];
+
+const swWrap = document.getElementById('swatches');
+swWrap.innerHTML = SWATCHES.map(s =>
+  '<div class="sw">'
+  + '<div class="sw-pair">'
+  +   '<span style="background:' + s.light + '"></span>'
+  +   '<span style="background:' + s.dark + '"></span>'
+  + '</div>'
+  + '<div class="sw-bd">'
+  +   '<b>' + s.name + '</b>'
+  +   '<i>' + s.light + ' · ' + s.dark + '</i>'
+  +   '<em>' + s.use + '<span>' + s.compose + '</span></em>'
+  + '</div></div>'
+).join('');
+
+/* 规范区演示控件保持可试 */
+document.addEventListener('click', (e) => {
+  const seg = e.target.closest('.comp-demo .mseg button');
+  if (seg) {
+    seg.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', 'false'));
+    seg.setAttribute('aria-selected', 'true');
+    return;
+  }
+  const chip = e.target.closest('.comp-demo .chip');
+  if (chip) {
+    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    return;
+  }
+  const sw = e.target.closest('.comp-demo .msw');
+  if (sw && !sw.disabled) {
+    sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReelTrack · iOS 18 界面设计（浅色 / 深色）</title>
+<style>
+  /* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry. */
+  @layer od-layout {
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+    dialog:not([open]) { display: none !important; }
+
+    :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+    .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+    .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+    .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+    .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+    .od-fill    { flex: 1 1 0; min-width: 0; }
+    .od-fixed   { flex: none; }
+    .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+    .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+    :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+    .od-tile { display: grid; grid-template-rows: auto 1fr; }
+    :where(.od-tile) > :where(*) { display: block; }
+
+    .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+    .od-media-cover { object-fit: cover; }
+
+    .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+    .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .od-clamp-2 { -webkit-line-clamp: 2; }
+    .od-clamp-3 { -webkit-line-clamp: 3; }
+    .od-lines-2 { min-height: calc(2 * 1.4em); }
+    .od-nowrap  { white-space: nowrap; }
+    .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+
+    .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+    .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+    .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+               padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+    .od-rail::-webkit-scrollbar { display: none; }
+    :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+    :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+    .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+    .od-touch  { min-width: 44px; min-height: 44px; }
+  }
+  :root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+  /* /OD-LAYOUT-PRIMITIVES v1 */
+
+  /* ── Handset shell (Open Design iPhone frame, kept intact) ───────── */
+  :root {
+    --phone-screen-width: 393px;
+    --phone-screen-height: 852px;
+    --phone-bezel: 12px;
+    --phone-outer-radius: 60px;
+    --phone-screen-radius: 48px;
+    --phone-safe-top: 59px;
+    --phone-safe-bottom: 34px;
+    --phone-system-fg: #111214;
+    --phone-screen-bg: #f2f2f7;
+    --phone-stage-bg: #e8e8ee;
+  }
+
+  * { box-sizing: border-box; }
+
+  .phone-frame {
+    position: relative;
+    width: calc(var(--phone-screen-width, 393px) + var(--phone-bezel, 12px) * 2);
+    height: calc(var(--phone-screen-height, 852px) + var(--phone-bezel, 12px) * 2);
+    padding: var(--phone-bezel, 12px);
+    border-radius: var(--phone-outer-radius, 60px);
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.18), transparent 17%),
+      linear-gradient(160deg, #3a3a3d 0%, #1d1d20 47%, #09090b 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.13),
+      inset 0 0 0 2px rgba(0,0,0,.9),
+      0 30px 60px -18px rgba(0,0,0,.42),
+      0 10px 22px -12px rgba(0,0,0,.28);
+    isolation: isolate;
+  }
+  .phone-frame::before,
+  .phone-frame::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 102px;
+    bottom: 102px;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,.13) 12%, transparent 22%, transparent 78%, rgba(255,255,255,.08) 90%, transparent);
+  }
+  .phone-frame::before { left: -1px; }
+  .phone-frame::after { right: -1px; }
+
+  .hardware-button {
+    position: absolute;
+    width: 4px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #050506, #242428 58%, #08080a);
+    box-shadow: inset 0 1px rgba(255,255,255,.08);
+  }
+  .hardware-button.silent { left: -3px; top: 175px; height: 34px; }
+  .hardware-button.volume-up { left: -3px; top: 225px; height: 62px; }
+  .hardware-button.volume-down { left: -3px; top: 299px; height: 62px; }
+  .hardware-button.power { right: -3px; top: 252px; height: 104px; }
+
+  .phone-screen {
+    position: relative;
+    width: var(--phone-screen-width, 393px);
+    height: var(--phone-screen-height, 852px);
+    overflow: hidden;
+    border-radius: var(--phone-screen-radius, 48px);
+    background: var(--phone-screen-bg, #f7f7f8);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+
+  .phone-content {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-top: var(--phone-safe-top, 59px);
+    padding-bottom: var(--phone-safe-bottom, 34px);
+    background: var(--phone-screen-bg, #f7f7f8);
+  }
+  .phone-content::-webkit-scrollbar { display: none; }
+
+  .dynamic-island {
+    position: absolute;
+    z-index: 20;
+    top: 11px;
+    left: 50%;
+    width: 126px;
+    height: 37px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #000;
+    box-shadow: inset 0 -1px 1px rgba(255,255,255,.05);
+    pointer-events: none;
+  }
+
+  .status-bar {
+    position: absolute;
+    z-index: 15;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--phone-safe-top, 59px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 18px 27px 0;
+    color: var(--phone-system-fg, #111214);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    pointer-events: none;
+  }
+  .status-icons { display: inline-flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; width: 17px; height: 11px; fill: currentColor; }
+  .status-icons .battery { width: 25px; }
+
+  .home-indicator {
+    position: absolute;
+    z-index: 20;
+    left: 50%;
+    bottom: 8px;
+    width: 134px;
+    height: 5px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--phone-system-fg, #111214);
+    opacity: .9;
+    pointer-events: none;
+  }
+
+  /* ── Product tokens (iOS 18 light) ──────────────────────────────── */
+  :root {
+    --ios-blue: #007AFF;
+    --ios-blue-press: #0062CC;
+    --ios-blue-text: #0062CC;
+    --ios-orange: #FF9500;
+    --ios-orange-text: #A85400;
+    --ios-green: #34C759;
+    --ios-green-text: #1F7A38;
+    --ios-red-text: #D70015;
+    --bg-grouped: #F2F2F7;
+    --bg-card: #FFFFFF;
+    --label: #000000;
+    --label-2: rgba(60, 60, 67, .60);
+    --label-3: rgba(60, 60, 67, .30);
+    --sep: rgba(60, 60, 67, .29);
+    --fill-1: rgba(120, 120, 128, .20);
+    --fill-2: rgba(120, 120, 128, .14);
+    --fill-3: rgba(118, 118, 128, .12);
+    --nav-bg: #F2F2F7;
+    --press-bg: #EFEFF3;
+    --seg-on-bg: #FFFFFF;
+    --sheet-nav-bg: #F9F9F9;
+    --alert-bg: rgba(249, 249, 249, .97);
+    --tab-bg: rgba(249, 249, 249, .94);
+    --tab-inactive: #7C7C82;
+    --star-off: #D9D9DF;
+    --grab: rgba(60, 60, 67, .30);
+    --alert-line: rgba(60, 60, 67, .36);
+    --badge-orange-bg: rgba(255, 149, 0, .16);
+    --badge-green-bg: rgba(52, 199, 89, .16);
+    --badge-blue-bg: rgba(0, 122, 255, .12);
+    --badge-gray-bg: rgba(120, 120, 128, .14);
+    --badge-gray-text: #616168;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --ease: cubic-bezier(.32, .72, 0, 1);
+    --r-card: 10px;
+  }
+
+  /* ── Dark appearance (iOS 18 dark system colors) ──────────────────
+     Scoped to one handset so a board frame can hold either appearance.
+     Every component reads the same semantic tokens, so the dark theme is
+     a token swap, not a second stylesheet. */
+  .phone-frame[data-theme="dark"] {
+    color-scheme: dark;
+    --phone-system-fg: #F5F5F7;
+    --phone-screen-bg: #000000;
+    --bg-grouped: #000000;
+    --bg-card: #1C1C1E;
+    --label: #FFFFFF;
+    --label-2: rgba(235, 235, 245, .60);
+    --label-3: rgba(235, 235, 245, .30);
+    --sep: rgba(84, 84, 88, .65);
+    --fill-1: rgba(120, 120, 128, .36);
+    --fill-2: rgba(120, 120, 128, .32);
+    --fill-3: rgba(118, 118, 128, .24);
+    --nav-bg: #000000;
+    --ios-blue: #0A84FF;
+    --ios-blue-press: #0060DF;
+    --ios-blue-text: #0A84FF;
+    --ios-orange: #FF9F0A;
+    --ios-orange-text: #FFB340;
+    --ios-green: #30D158;
+    --ios-green-text: #5BE07A;
+    --ios-red-text: #FF453A;
+    --press-bg: #2C2C2E;
+    --seg-on-bg: #636366;
+    --sheet-nav-bg: #1C1C1E;
+    --alert-bg: rgba(44, 44, 46, .98);
+    --tab-bg: rgba(22, 22, 24, .94);
+    --tab-inactive: #8E8E93;
+    --star-off: #48484A;
+    --grab: rgba(235, 235, 245, .30);
+    --alert-line: rgba(84, 84, 88, .60);
+    --badge-orange-bg: rgba(255, 159, 10, .18);
+    --badge-green-bg: rgba(48, 209, 88, .18);
+    --badge-blue-bg: rgba(10, 132, 255, .26);
+    --badge-gray-bg: rgba(120, 120, 128, .32);
+    --badge-gray-text: #D1D1D6;
+  }
+  .phone-frame[data-theme="dark"] .badge-blue { color: #7CBAFF; }
+  .phone-frame[data-theme="dark"] .alert-actions button { color: #409CFF; }
+  .phone-frame[data-theme="dark"] .alert-actions .is-danger { color: var(--ios-red-text); }
+  .phone-frame[data-theme="dark"] .seg button.is-on {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .45), 0 0 0 .5px rgba(255, 255, 255, .06);
+  }
+  /* Sheets sit one elevation above the page in dark mode: surface #1C1C1E
+     over the black screen, cards #2C2C2E, separators #38383A. */
+  .phone-frame[data-theme="dark"] .sheet {
+    --bg-grouped: #1C1C1E;
+    --bg-card: #2C2C2E;
+    --press-bg: #3A3A3C;
+    --fill-3: rgba(118, 118, 128, .32);
+    background: var(--bg-grouped);
+  }
+  .phone-frame[data-theme="dark"] .overlay { background: rgba(0, 0, 0, .5); }
+
+  /* ── Board page ─────────────────────────────────────────────────── */
+  html, body { margin: 0; }
+  body {
+    background: var(--phone-stage-bg, #e8e8ee);
+    color: #17171B;
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100dvh;
+  }
+  .board-head { max-width: 1560px; margin: 0 auto; padding: 44px 40px 0; }
+  .board-kicker { font-size: 12px; font-weight: 600; letter-spacing: .14em; color: #6E6E77; margin: 0 0 12px; }
+  .board-title { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.8px; margin: 0; }
+  .board-sub { font-size: 15px; color: #46464E; margin: 12px 0 0; line-height: 1.55; }
+  .board-note { font-size: 13.5px; color: #5A5A62; margin: 16px 0 0; line-height: 1.65; max-width: 78ch; }
+  .board { max-width: 1560px; margin: 0 auto; padding: 6px 40px 80px; }
+  .board-group { margin-top: 46px; }
+  .group-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 2px; }
+  .group-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.2px; margin: 0; }
+  .group-head span { font-size: 12.5px; color: #6E6E77; }
+  .frames {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 417px);
+    justify-content: center;
+    align-items: start;
+    gap: 44px 26px;
+    margin-top: 22px;
+  }
+  .frame-cell { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .frame-cap { display: flex; flex-direction: column; gap: 4px; text-align: center; max-width: 330px; }
+  .frame-cap b { font-size: 13.5px; font-weight: 650; color: #1E1E24; }
+  .frame-cap span { font-size: 12px; line-height: 1.5; color: #64646C; }
+
+  /* ── Spec panel ─────────────────────────────────────────────────── */
+  .spec {
+    margin-top: 66px;
+    background: #fff;
+    border-radius: 18px;
+    padding: 30px 32px 34px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.04);
+  }
+  .spec h3 { font-size: 12px; font-weight: 650; letter-spacing: .08em; color: #6C6C74; margin: 0 0 14px; }
+  .swatch-row { display: flex; align-items: center; gap: 11px; padding: 6px 0; font-size: 13px; }
+  .swatch { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14); flex: none; }
+  .swatch-row b { font-weight: 600; font-size: 13px; color: #1D1D22; }
+  .swatch-row code { font-family: var(--font-mono); font-size: 11.5px; color: #7C7C85; margin-left: auto; }
+  .type-row { display: flex; align-items: baseline; gap: 12px; padding: 5px 0; }
+  .type-num { flex: none; width: 42px; color: #1B1B20; }
+  .type-num.n34 { font-size: 34px; font-weight: 700; letter-spacing: -.6px; line-height: 1.1; }
+  .type-num.n22 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+  .type-num.n17 { font-size: 17px; font-weight: 600; }
+  .type-num.n15 { font-size: 15px; }
+  .type-num.n13 { font-size: 13px; }
+  .type-row em { font-style: normal; font-size: 12px; color: #6A6A73; }
+  .spec-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 0 14px; }
+  .spec-demo .seg { margin: 0; width: 196px; }
+  .spec-demo .bar { width: 120px; }
+  .spec-note { font-size: 12px; color: #6A6A73; line-height: 1.6; margin: 14px 0 0; }
+
+  /* ── App shell inside the phone ─────────────────────────────────── */
+  .screen-overlay { position: absolute; inset: 0; z-index: 12; pointer-events: none; color: var(--label); font-family: var(--font); font-size: 17px; line-height: 1.3; }
+  .screen-overlay > * { pointer-events: auto; }
+
+  /* The app owns the bottom safe area: tab bar background reaches the screen
+     edge while its labels stay above the home indicator. */
+  .phone-content { padding-bottom: 0; }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-grouped);
+    color: var(--label);
+    font-family: var(--font);
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .app-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 22px; scrollbar-width: none; }
+  .app--plain .app-scroll { padding-bottom: 38px; }
+  .app-scroll::-webkit-scrollbar { display: none; }
+
+  /* Navigation */
+  .nav { flex: none; background: var(--nav-bg); position: relative; z-index: 4; }
+  .nav--line { border-bottom: .5px solid var(--sep); }
+  .nav-row { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 6px 0 8px; }
+  .nav-actions { display: flex; align-items: center; margin-left: auto; }
+  .nav-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border: 0; background: none; padding: 0;
+    color: var(--ios-blue); cursor: pointer; border-radius: 10px;
+  }
+  .nav-btn:active { opacity: .45; }
+  .nav-large { margin: 0; padding: 0 16px 10px; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -.5px; }
+  .nav-compact { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 44px; padding: 0 6px 0 4px; }
+  .nav-back {
+    display: inline-flex; align-items: center; gap: 1px; justify-self: start;
+    border: 0; background: none; padding: 0 6px 0 2px; height: 44px;
+    color: var(--ios-blue); font: inherit; font-size: 17px; cursor: pointer;
+  }
+  .nav-back:active { opacity: .45; }
+  .nav-title {
+    justify-self: center; max-width: 190px; font-size: 17px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-compact .nav-actions { justify-self: end; }
+
+  /* Tab bar */
+  .tabbar {
+    flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+    height: 83px; padding-bottom: 34px;
+    background: var(--tab-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+    border-top: .5px solid var(--sep);
+  }
+  .tab-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; background: none; padding: 0; color: var(--tab-inactive); cursor: pointer;
+  }
+  .tab-item:active { opacity: .55; }
+  .tab-item.is-on { color: var(--ios-blue); }
+  .tab-glyph { display: flex; }
+  .tab-label { font-size: 10px; font-weight: 500; letter-spacing: .01em; }
+
+  /* Sections & lists */
+  .sec { margin-top: 20px; }
+  .app-scroll > .sec:first-child { margin-top: 10px; }
+  .sec-head { padding: 0 16px 7px; font-size: 13px; font-weight: 500; color: var(--label-2); }
+  .group { background: var(--bg-card); border-radius: var(--r-card); overflow: hidden; margin: 0 16px; }
+  .row {
+    position: relative; display: flex; align-items: center; gap: 10px; width: 100%;
+    min-height: 44px; padding: 9px 16px; background: var(--bg-card);
+    border: 0; font: inherit; color: inherit; text-align: left;
+  }
+  button.row { cursor: pointer; }
+  button.row:active { background: var(--press-bg); }
+  .row + .row::before {
+    content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px;
+    background: var(--sep); pointer-events: none;
+  }
+  .row-label { font-size: 17px; }
+  .row-value { font-size: 17px; color: var(--label-2); white-space: nowrap; }
+
+  /* iOS-style switch: 51 × 31 track, 27 thumb, green when on. */
+  .switch-ui {
+    position: relative; flex: none; width: 51px; height: 31px; border-radius: 999px;
+    background: var(--fill-1); transition: background-color .2s var(--ease);
+  }
+  .switch-ui::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px;
+    border-radius: 50%; background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .18), 0 0 1px rgba(0, 0, 0, .12);
+    transition: transform .2s var(--ease);
+  }
+  .row[aria-checked="true"] .switch-ui { background: var(--ios-green); }
+  .row[aria-checked="true"] .switch-ui::after { transform: translateX(20px); }
+  .row:disabled { opacity: .45; cursor: default; }
+  .row:disabled:active { background: var(--bg-card); }
+  .row-chev { color: var(--label-3); flex: none; }
+  .row-action { justify-content: center; min-height: 48px; font-size: 17px; color: var(--ios-blue-text); }
+  .row-danger { justify-content: center; min-height: 48px; font-size: 17px; color: var(--ios-red-text); }
+  .row-tap { cursor: pointer; }
+
+  /* Media rows */
+  .row-media { padding: 0; gap: 0; }
+  .row-main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px;
+    padding: 12px 0 12px 16px; border: 0; background: none; font: inherit;
+    color: inherit; text-align: left; cursor: pointer;
+  }
+  .row-main:active { opacity: .6; }
+  .media-top { display: flex; align-items: center; gap: 8px; }
+  .media-title {
+    display: block; font-size: 17px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .media-top .media-title { flex: 1 1 auto; min-width: 0; }
+  .media-sub { display: block; font-size: 15px; color: var(--label-2); }
+  .media-note { display: block; font-size: 13px; color: var(--label-2); }
+  .row-more {
+    flex: none; width: 44px; height: 44px; margin-right: 2px;
+    display: grid; place-items: center; border: 0; background: none;
+    color: var(--label-2); cursor: pointer;
+  }
+  .row-more:active { opacity: .5; }
+  .row-media .bar { margin-right: 2px; }
+
+  .time-chip { flex: none; font-size: 15px; font-weight: 600; color: var(--label); white-space: nowrap; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 7px;
+    border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap;
+  }
+  .badge-orange { color: var(--ios-orange-text); background: var(--badge-orange-bg); }
+  .badge-green { color: var(--ios-green-text); background: var(--badge-green-bg); }
+  .badge-blue { color: var(--ios-blue-text); background: var(--badge-blue-bg); }
+  .badge-gray { color: var(--badge-gray-text); background: var(--badge-gray-bg); }
+
+  /* Progress bar */
+  .bar { display: block; height: 4px; border-radius: 2px; background: var(--fill-1); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: 2px; background: var(--ios-blue); transition: width .24s var(--ease); }
+  .bar-lg { width: 100%; height: 6px; border-radius: 3px; }
+
+  /* Segmented control */
+  .seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
+    margin: 0 16px; padding: 2px; height: 32px; border-radius: 9px;
+    background: var(--fill-3);
+  }
+  .seg button {
+    border: 0; background: transparent; border-radius: 7px; padding: 0;
+    font: inherit; font-size: 13px; font-weight: 500; color: var(--label); cursor: pointer;
+  }
+  .seg button.is-on { background: var(--seg-on-bg); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+  .seg-wrap { padding: 4px 0 2px; }
+
+  /* Filter chips */
+  .chips { display: flex; gap: 8px; padding: 0 16px; margin-top: 10px; }
+  .chip {
+    position: relative;
+    height: 30px; padding: 0 13px; border-radius: 999px; border: .5px solid var(--sep);
+    background: var(--bg-card); font: inherit; font-size: 13px; font-weight: 500; color: var(--label); cursor: pointer;
+  }
+  .chip::after { content: ""; position: absolute; inset: -7px -2px; border-radius: 999px; }
+  .chip.is-on { background: var(--ios-blue); border-color: var(--ios-blue); color: #fff; font-weight: 600; }
+  .chip:active { opacity: .7; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-card); border-radius: var(--r-card); margin: 0 16px; overflow: hidden; }
+  .stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 6px 13px; }
+  .stat + .stat { box-shadow: inset .5px 0 0 var(--sep); }
+  .stat-num { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .stat-cap { font-size: 12px; color: var(--label-2); }
+
+  /* Detail progress block */
+  .progress-card {
+    margin: 0 16px; background: var(--bg-card); border-radius: var(--r-card);
+    padding: 18px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .step-row { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .step {
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: var(--fill-3); color: var(--ios-blue); display: grid; place-items: center; cursor: pointer;
+  }
+  .step:active { background: var(--fill-1); }
+  .step[disabled] { color: var(--label-3); cursor: default; }
+  .count-row { display: flex; align-items: baseline; gap: 7px; }
+  .count-num {
+    border: 0; background: none; padding: 2px; margin: -2px; cursor: pointer;
+    font: inherit; font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -1.2px;
+    font-variant-numeric: tabular-nums; color: var(--label); text-align: center; width: 108px;
+  }
+  .count-num:focus { outline: none; }
+  .count-total { font-size: 17px; font-weight: 500; color: var(--label-2); white-space: nowrap; }
+  .progress-meta { font-size: 13px; color: var(--label-2); }
+  .progress-meta b { color: var(--label); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Stars */
+  .stars { display: inline-flex; align-items: center; gap: 6px; }
+  .star { border: 0; background: none; padding: 0; color: var(--star-off); display: flex; cursor: default; }
+  .star.is-on { color: var(--ios-orange); }
+  .stars.is-interactive .star { cursor: pointer; padding: 6px; margin: -6px; }
+  .rating { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 13px; font-weight: 600; color: var(--label-2); font-variant-numeric: tabular-nums; }
+  .rating svg { color: var(--ios-orange); }
+
+  /* Empty state */
+  .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 54px 34px 34px; text-align: center; }
+  .empty-ico { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--fill-3); color: var(--label-2); margin-bottom: 8px; }
+  .empty h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .empty p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--label-2); max-width: 26ch; }
+  .empty .btn-fill { width: auto; padding: 0 18px; height: 40px; font-size: 15px; margin-top: 12px; border-radius: 10px; }
+
+  /* Buttons */
+  .btn-fill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; height: 50px; padding: 0 20px; border: 0; border-radius: 12px;
+    background: var(--ios-blue); color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .btn-fill:active { background: var(--ios-blue-press); }
+  .btn-fill.is-disabled { opacity: .4; pointer-events: none; }
+
+  /* Forms */
+  .form-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; background: var(--bg-card); }
+  .form-row + .form-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--sep); }
+  .form-row label { flex: none; font-size: 17px; color: var(--label); }
+  .form-row input {
+    flex: 1; min-width: 0; border: 0; background: none; text-align: right;
+    font: inherit; font-size: 17px; color: var(--label); outline: none; padding: 12px 0;
+  }
+  .form-row input::placeholder { color: var(--label-3); }
+  .form-row:focus-within { background: var(--press-bg); }
+  .form-row .row-value { flex: none; }
+  .form-hint { padding: 7px 16px 0; font-size: 12px; line-height: 1.45; color: var(--label-2); }
+  .sec-foot { padding: 7px 16px 0; font-size: 13px; line-height: 1.45; color: var(--label-2); }
+  .form-hint.is-error { color: var(--ios-red-text); }
+
+  /* Wheel picker */
+  .wheel-wrap { position: relative; display: flex; justify-content: center; align-items: stretch; padding: 0 16px 10px; }
+  .wheel-band {
+    position: absolute; left: 16px; right: 16px; top: 88px; height: 44px;
+    border-radius: 8px; background: var(--fill-3); pointer-events: none;
+  }
+  .wheel {
+    position: relative; z-index: 1; height: 220px; width: 70px; overflow-y: auto;
+    scroll-snap-type: y mandatory; padding-block: 88px; scrollbar-width: none; text-align: center;
+    overscroll-behavior: contain;
+  }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel-row {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 44px;
+    scroll-snap-align: center; border: 0; background: none; font: inherit;
+    font-size: 19px; font-variant-numeric: tabular-nums; color: var(--label-3); cursor: pointer;
+  }
+  .wheel-row.is-center { color: var(--label); font-weight: 500; }
+  .wheel-sep { position: relative; z-index: 1; display: flex; align-items: center; font-size: 19px; font-weight: 500; color: var(--label); }
+
+  /* Search */
+  .search-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 16px 10px; background: var(--nav-bg); }
+  .search-field { flex: 1; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 10px; background: var(--fill-3); color: var(--label-2); }
+  .search-field input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 17px; color: var(--label); outline: none; }
+  .search-field input::placeholder { color: var(--label-2); }
+  .search-clear { display: none; border: 0; background: none; padding: 8px; margin: -8px; color: var(--label-2); cursor: pointer; }
+  .search-field.has-text .search-clear { display: flex; }
+  .search-cancel { flex: none; border: 0; background: none; padding: 8px 0; color: var(--ios-blue-text); font: inherit; font-size: 17px; cursor: pointer; }
+  .search-tip { padding: 44px 34px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--label-2); }
+
+  /* ── Overlays ───────────────────────────────────────────────────── */
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(0, 0, 0, .34); animation: fade .18s var(--ease);
+  }
+  .overlay.is-center { align-items: center; }
+  .overlay[data-quiet] { animation: none; }
+  .overlay[data-quiet] .sheet,
+  .overlay[data-quiet] .alert,
+  .overlay[data-quiet] .action-sheet { animation: none; }
+  .sheet {
+    width: 100%; max-height: calc(100% - 59px); background: var(--bg-grouped);
+    border-radius: 12px 12px 0 0; padding-bottom: 28px;
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: rise .26s var(--ease);
+  }
+  .sheet.is-tall { height: calc(100% - 59px); }
+  .sheet-grab { flex: none; width: 36px; height: 5px; border-radius: 3px; background: var(--grab); margin: 6px auto 2px; }
+  .sheet-nav {
+    flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    height: 50px; padding: 0 16px; background: var(--sheet-nav-bg); border-bottom: .5px solid var(--sep);
+  }
+  .sheet-nav span { font-size: 17px; font-weight: 600; }
+  .sheet-nav .sheet-action { border: 0; background: none; padding: 0; font: inherit; font-size: 17px; color: var(--ios-blue-text); cursor: pointer; }
+  .sheet-nav .sheet-action.is-right { justify-self: end; font-weight: 600; }
+  .sheet-nav .sheet-action.is-disabled { color: var(--label-3); pointer-events: none; }
+  .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
+
+  .alert-wrap { align-items: center; }
+  .alert {
+    width: 270px; border-radius: 14px; overflow: hidden; text-align: center;
+    background: var(--alert-bg);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .22);
+    animation: pop .18s var(--ease);
+  }
+  .alert-body { padding: 19px 16px 17px; display: flex; flex-direction: column; gap: 4px; }
+  .alert-body h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 22px; }
+  .alert-body p { margin: 0; font-size: 13px; line-height: 18px; color: var(--label); }
+  .alert-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: .5px solid var(--alert-line); }
+  .alert-actions button {
+    height: 44px; border: 0; background: none; font: inherit; font-size: 17px;
+    color: var(--ios-blue-text); cursor: pointer;
+  }
+  .alert-actions button:active { background: rgba(0, 0, 0, .05); }
+  .alert-actions button + button { border-left: .5px solid var(--alert-line); }
+  .alert-actions .is-strong { font-weight: 600; }
+  .alert-actions .is-danger { color: var(--ios-red-text); }
+
+  .action-sheet { width: calc(100% - 16px); margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; animation: rise .24s var(--ease); }
+  .as-group { background: var(--alert-bg); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: hidden; }
+  .as-group button {
+    position: relative; width: 100%; height: 56px; border: 0; background: none;
+    font: inherit; font-size: 20px; color: var(--ios-blue-text); cursor: pointer;
+  }
+  .as-group button:active { background: rgba(0, 0, 0, .05); }
+  .as-group button + button::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--sep); }
+  .as-group button.is-danger { color: var(--ios-red-text); }
+  .as-group button.is-strong { font-weight: 600; }
+
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { transform: translateY(18px); opacity: .6; } to { transform: none; opacity: 1; } }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  button:focus-visible { outline: 2px solid var(--ios-blue); outline-offset: 2px; }
+  .app input:focus-visible { outline: none; }
+
+  /* Sheet, picker and form details */
+  .nav-textbtn {
+    justify-self: start; border: 0; background: none; padding: 12px 8px; min-height: 44px;
+    font: inherit; font-size: 17px; color: var(--ios-blue-text); cursor: pointer;
+  }
+  .nav-textbtn:active { opacity: .45; }
+  .sheet-action { justify-self: start; padding: 11px 0; min-height: 44px; }
+  .sheet-action.is-right { justify-self: end; }
+  .seg-label { margin: 14px 16px 6px; font-size: 13px; color: var(--label-2); }
+  .sheet-head { padding: 6px 20px 0; text-align: center; }
+  .sheet-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  .sheet-head p { margin: 3px 0 0; font-size: 13px; color: var(--label-2); }
+  .sheet-actions { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px 2px; }
+  .btn-plain {
+    height: 50px; border: 0; border-radius: 12px; background: var(--bg-card);
+    font: inherit; font-size: 17px; font-weight: 500; color: var(--ios-blue-text); cursor: pointer;
+  }
+  .btn-plain:active { background: var(--press-bg); }
+  .stars.is-interactive { gap: 0; }
+  .stars.is-interactive .star { padding: 11px; margin: -11px; }
+  input.count-num { appearance: none; -webkit-appearance: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  }
+
+  @media (max-width: 1240px) {
+    .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .board-head { padding: 30px 20px 0; }
+    .board { padding: 4px 20px 56px; }
+    .spec { grid-template-columns: 1fr; gap: 26px; padding: 24px; }
+  }
+  @media (max-width: 480px) {
+    .frames { grid-template-columns: minmax(0, 1fr); }
+    .phone-frame { zoom: .8; }
+    .board-head { padding: 24px 14px 0; }
+    .board { padding: 2px 14px 44px; }
+    .board-title { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <p class="board-kicker">IOS 18 · LIGHT + DARK · IPHONE 393 × 852 PT</p>
+  <h1 class="board-title">ReelTrack</h1>
+  <p class="board-sub">个人影视追踪管理 App · 动漫 / 美剧 / 电影 · 浅色与深色各 16 个界面</p>
+  <p class="board-note">
+    每个手机框都是可操作的实时界面：点 Tab 切换、点作品进详情、加减集数、点击集数直接改数字、添加作品、切换分段、标记完成与删除都会真实改变状态。两套画板使用完全相同的组件与层级，只有语义色不同；「我的」里的外观与更新提醒用开关直接切换。
+  </p>
+</header>
+
+<main class="board">
+  <section class="board-group">
+    <div class="group-head"><h2>主导航</h2><span>四个 Tab、统计与设置</span></div>
+    <div class="frames" id="frames-nav"></div>
+  </section>
+
+  <section class="board-group">
+    <div class="group-head"><h2>作品详情</h2><span>剧集有进度，电影只有状态与评分</span></div>
+    <div class="frames" id="frames-detail"></div>
+  </section>
+
+  <section class="board-group">
+    <div class="group-head"><h2>录入与编辑</h2><span>Sheet 表单、进度修改、更新时间滚轮</span></div>
+    <div class="frames" id="frames-edit"></div>
+  </section>
+
+  <section class="board-group">
+    <div class="group-head"><h2>搜索与状态</h2><span>搜索、空列表、二次确认</span></div>
+    <div class="frames" id="frames-state"></div>
+  </section>
+
+  <section class="board-group">
+    <div class="group-head"><h2>深色模式</h2><span>同样的 16 个界面，换用 iOS 18 深色系统色</span></div>
+    <div class="frames" id="frames-dark"></div>
+  </section>
+
+  <section class="spec" aria-label="设计规范摘要">
+    <div>
+      <h3>颜色</h3>
+      <div class="swatch-row"><span class="swatch" style="background:#007AFF"></span><b>系统蓝</b><code>#007AFF</code></div>
+      <div class="swatch-row"><span class="swatch" style="background:#FF9500"></span><b>更新中</b><code>#FF9500</code></div>
+      <div class="swatch-row"><span class="swatch" style="background:#34C759"></span><b>已完结</b><code>#34C759</code></div>
+      <div class="swatch-row"><span class="swatch" style="background:#F2F2F7"></span><b>分组背景</b><code>#F2F2F7</code></div>
+      <div class="swatch-row"><span class="swatch" style="background:#C6C6C8"></span><b>分割线</b><code>#C6C6C8</code></div>
+      <div class="swatch-row"><span class="swatch" style="background:#000000"></span><b>主文字</b><code>#000000</code></div>
+      <p class="spec-note">橙 / 绿只用于作品更新状态，蓝只用于主操作与选中态，其余一律中性灰。小字号状态文字用加深色，正文对比度不低于 4.5:1。</p>
+      <p class="spec-note">深色：页面 #000000、卡片 #1C1C1E、正文 #FFFFFF、分割线 #38383A；强调色改用系统深色变体 #0A84FF / #FF9F0A / #30D158，状态标签底色同步降低透明度。</p>
+    </div>
+    <div>
+      <h3>字阶</h3>
+      <div class="type-row"><span class="type-num n34">34</span><em>大标题 · 34 / 41 · Bold</em></div>
+      <div class="type-row"><span class="type-num n22">22</span><em>标题 · 22 / 28 · Semibold</em></div>
+      <div class="type-row"><span class="type-num n17">17</span><em>行标题 / 正文 · 17 / 22</em></div>
+      <div class="type-row"><span class="type-num n15">15</span><em>说明 · 15 / 20</em></div>
+      <div class="type-row"><span class="type-num n13">13</span><em>脚注 / 分区标题 · 13 / 18</em></div>
+      <p class="spec-note">全篇 San Francisco（系统字体栈），中文回落苹方。标题收紧字距，正文保持 0。</p>
+    </div>
+    <div>
+      <h3>组件</h3>
+      <div class="spec-demo">
+        <span class="badge badge-orange">更新中</span>
+        <span class="badge badge-green">已完结</span>
+        <span class="badge badge-blue">正在追</span>
+        <span class="badge badge-gray">待看</span>
+      </div>
+      <div class="spec-demo">
+        <span class="seg"><button type="button" class="is-on">动漫</button><button type="button">美剧</button></span>
+        <span class="bar"><span style="width:43%"></span></span>
+      </div>
+      <div class="spec-demo"><span class="stars"><span class="star is-on"><svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/></svg></span><span class="star is-on"><svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24"><path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/></svg></span><span class="star is-on"><svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24"><path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/></svg></span><span class="star is-on"><svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24"><path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/></svg></span><span class="star"><svg class="od-icon" style="--od-icon-size:13px" viewBox="0 0 24 24"><path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/></svg></span></span></div>
+      <p class="spec-note">行高 44pt 起，触控目标不小于 44 × 44；分组卡片圆角 10，进度条 4pt，状态标签 11pt。所有图标为统一笔画的内联矢量，不使用位图与装饰插画。</p>
+    </div>
+  </section>
+</main>
+
+<template id="phone-shell">
+  <div class="phone-frame" data-phone-shell data-platform="iphone">
+    <span class="hardware-button silent" aria-hidden="true"></span>
+    <span class="hardware-button volume-up" aria-hidden="true"></span>
+    <span class="hardware-button volume-down" aria-hidden="true"></span>
+    <span class="hardware-button power" aria-hidden="true"></span>
+
+    <section class="phone-screen" data-phone-screen>
+      <div class="phone-content" data-phone-content></div>
+      <div class="screen-overlay" data-overlay></div>
+
+      <div class="status-bar" aria-hidden="true">
+        <span>9:41</span>
+        <span class="status-icons">
+          <svg viewBox="0 0 18 12"><path d="M1 10.5h2V8H1v2.5Zm4 0h2V5.5H5v5Zm4 0h2V3H9v7.5Zm4 0h2V.5h-2v10Z"/></svg>
+          <svg viewBox="0 0 18 12"><path d="M9 11.2 7.2 9.4a2.55 2.55 0 0 1 3.6 0L9 11.2Zm4.1-4.1-1.35 1.35a3.9 3.9 0 0 0-5.5 0L4.9 7.1a5.8 5.8 0 0 1 8.2 0Zm3-3-1.35 1.35a8.15 8.15 0 0 0-11.5 0L1.9 4.1a10.05 10.05 0 0 1 14.2 0Z"/></svg>
+          <svg class="battery" viewBox="0 0 27 12"><path fill-rule="evenodd" d="M2.5 1h19A2.5 2.5 0 0 1 24 3.5v5a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 0 8.5v-5A2.5 2.5 0 0 1 2.5 1Zm0 1A1.5 1.5 0 0 0 1 3.5v5A1.5 1.5 0 0 0 2.5 10h19A1.5 1.5 0 0 0 23 8.5v-5A1.5 1.5 0 0 0 21.5 2h-19Zm.5 1h17.5A1.5 1.5 0 0 1 22 4.5v3A1.5 1.5 0 0 1 20.5 9H3V3Zm22 1.5a1.5 1.5 0 0 1 0 3v-3Z"/></svg>
+        </span>
+      </div>
+      <div class="dynamic-island" aria-hidden="true"></div>
+      <div class="home-indicator" aria-hidden="true"></div>
+    </section>
+  </div>
+</template>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Icons: one stroke family, SF Symbols proportions ───────────── */
+  const ICONS = {
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    minus: '<path d="M5.5 12h13"/>',
+    search: '<circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.4 4.4"/>',
+    'chevron-left': '<path d="M15 4.8 7.8 12 15 19.2"/>',
+    'chevron-right': '<path d="M9 4.8 16.2 12 9 19.2"/>',
+    'chevron-down': '<path d="M5 9.2 12 16l7-6.8"/>',
+    'chevron-up': '<path d="M5 14.8 12 8l7 6.8"/>',
+    ellipsis: '<circle cx="5.2" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.55" fill="currentColor" stroke="none"/>',
+    house: '<path d="M3.4 10.9 12 3.8l8.6 7.1v8.3a1.4 1.4 0 0 1-1.4 1.4h-4.4v-6.1H9.2v6.1H4.8a1.4 1.4 0 0 1-1.4-1.4z"/>',
+    'house-fill': '<path d="M3.4 10.9 12 3.8l8.6 7.1v8.3a1.4 1.4 0 0 1-1.4 1.4h-4.4v-6.1H9.2v6.1H4.8a1.4 1.4 0 0 1-1.4-1.4z" fill="currentColor"/>',
+    tv: '<rect x="3.2" y="4.6" width="17.6" height="12.6" rx="2.6"/><path d="M8.6 21h6.8M12 17.2V21"/>',
+    'tv-fill': '<rect x="3.2" y="4.6" width="17.6" height="12.6" rx="2.6" fill="currentColor"/><path d="M8.6 21h6.8M12 17.2V21"/>',
+    film: '<rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.6"/><path d="M7.4 4.2v15.6M16.6 4.2v15.6M3.2 9.2h4.2M3.2 14.8h4.2M16.6 9.2h4.2M16.6 14.8h4.2"/>',
+    'film-fill': '<rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.6" fill="currentColor"/><path d="M7.4 4.2v15.6M16.6 4.2v15.6" stroke="#F2F2F7" stroke-width="1.3"/>',
+    person: '<circle cx="12" cy="8.1" r="3.7"/><path d="M4.6 20.2c1.2-3.7 4-5.6 7.4-5.6s6.2 1.9 7.4 5.6"/>',
+    'person-fill': '<circle cx="12" cy="8.1" r="4.1" fill="currentColor" stroke="none"/><path d="M4 20.6c1-4 4.2-6.2 8-6.2s7 2.2 8 6.2z" fill="currentColor" stroke="none"/>',
+    checkmark: '<path d="M4.6 12.6 9.4 17.4 19.4 6.6"/>',
+    star: '<path d="M12 3.4l2.65 5.8 6.35.7-4.75 4.28 1.35 6.22L12 17.28 6.4 20.4l1.35-6.22L3 9.9l6.35-.7z" fill="currentColor" stroke="none"/>',
+    xmark: '<path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/>'
+  };
+
+  function icon(name, size, cls) {
+    return '<svg class="od-icon' + (cls ? ' ' + cls : '') + '" style="--od-icon-size:' + (size || 17) +
+      'px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+
+  const esc = (value) => String(value).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const KIND = { anime: '动漫', tv: '美剧', movie: '电影' };
+  const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const NOW = new Date(2026, 10, 20, 18, 40); // 演示基准：周五 18:40
+
+  const SEED = {
+    series: [
+      { id: 'frieren', kind: 'anime', title: '葬送的芙莉莲', year: 2023, total: 28, current: 12, watch: 'watching', release: 'releasing', weekday: 5, time: '20:00', note: '' },
+      { id: 'kusuriya', kind: 'anime', title: '药屋少女的呢喃', year: 2023, total: 24, current: 20, watch: 'watching', release: 'releasing', weekday: 6, time: '22:00', note: '' },
+      { id: 'jujutsu', kind: 'anime', title: '咒术回战 第二季', year: 2023, total: 23, current: 18, watch: 'watching', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'dungeon', kind: 'anime', title: '迷宫饭', year: 2024, total: 24, current: 0, watch: 'planned', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'bocchi', kind: 'anime', title: '孤独摇滚！', year: 2022, total: 12, current: 12, watch: 'completed', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'spy', kind: 'anime', title: 'SPY×FAMILY 第二季', year: 2023, total: 12, current: 12, watch: 'completed', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'tlou', kind: 'tv', title: '最后生还者 第二季', year: 2025, total: 7, current: 4, watch: 'watching', release: 'releasing', weekday: 1, time: '21:00', note: '' },
+      { id: 'bear', kind: 'tv', title: '熊家餐馆 第三季', year: 2024, total: 10, current: 7, watch: 'watching', release: 'releasing', weekday: 4, time: '21:30', note: '' },
+      { id: 'succession', kind: 'tv', title: '继承之战 第四季', year: 2023, total: 10, current: 6, watch: 'watching', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'silo', kind: 'tv', title: '羊毛战记', year: 2023, total: 10, current: 0, watch: 'planned', release: 'finished', weekday: null, time: null, note: '' },
+      { id: 'shogun', kind: 'tv', title: '幕府将军', year: 2024, total: 10, current: 10, watch: 'completed', release: 'finished', weekday: null, time: null, note: '' }
+    ],
+    movies: [
+      { id: 'dune2', title: '沙丘：第二部', year: 2024, runtime: 166, watch: 'planned', rating: 0 },
+      { id: 'oppenheimer', title: '奥本海默', year: 2023, runtime: 180, watch: 'planned', rating: 0 },
+      { id: 'walle', title: '机器人总动员', year: 2008, runtime: 98, watch: 'planned', rating: 0 },
+      { id: 'drive', title: '驾驶我的车', year: 2021, runtime: 179, watch: 'planned', rating: 0 },
+      { id: 'interstellar', title: '星际穿越', year: 2014, runtime: 169, watch: 'seen', rating: 5 },
+      { id: 'spiderverse', title: '蜘蛛侠：纵横宇宙', year: 2023, runtime: 140, watch: 'seen', rating: 4.5 },
+      { id: 'triangle', title: '悲情三角', year: 2022, runtime: 149, watch: 'seen', rating: 3.5 }
+    ]
+  };
+
+  /* ── Small helpers ─────────────────────────────────────────────── */
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const pctOf = (item) => item.total ? Math.round((item.current / item.total) * 100) : 0;
+  const findSeries = (app, id) => app.state.data.series.find((x) => x.id === id);
+  const findMovie = (app, id) => app.state.data.movies.find((x) => x.id === id);
+  const findAny = (app, id) => findSeries(app, id) || findMovie(app, id);
+  const starsHTML = (rating, interactive) => {
+    let out = '<div class="stars' + (interactive ? ' is-interactive' : '') + '">';
+    for (let i = 1; i <= 5; i += 1) {
+      const on = i <= Math.round(rating);
+      if (interactive) {
+        out += '<button class="star' + (on ? ' is-on' : '') + '" data-act="rate" data-v="' + i +
+          '" aria-label="' + i + ' 星">' + icon('star', 22) + '</button>';
+      } else {
+        out += '<span class="star' + (on ? ' is-on' : '') + '">' + icon('star', 13) + '</span>';
+      }
+    }
+    return out + '</div>';
+  };
+
+  function releaseBadge(item) {
+    if (item.release === 'releasing') return '<span class="badge badge-orange">更新中</span>';
+    if (item.release === 'finished') return '<span class="badge badge-green">已完结</span>';
+    return '';
+  }
+
+  function watchBadge(value) {
+    const map = {
+      planned: ['badge-gray', '待看'],
+      watching: ['badge-blue', '正在追'],
+      completed: ['badge-gray', '已看完'],
+      seen: ['badge-gray', '已看']
+    };
+    const pair = map[value] || ['badge-gray', value];
+    return '<span class="badge ' + pair[0] + '">' + pair[1] + '</span>';
+  }
+
+  function nextAiring(item) {
+    if (item.release !== 'releasing' || !item.weekday || !item.time) return null;
+    const target = item.weekday - 1;
+    const nowDay = (NOW.getDay() + 6) % 7;
+    let delta = (target - nowDay + 7) % 7;
+    const parts = item.time.split(':').map(Number);
+    if (delta === 0 && (parts[0] * 60 + parts[1]) <= (NOW.getHours() * 60 + NOW.getMinutes())) delta = 7;
+    const label = delta === 0 ? '今天' : delta === 1 ? '明天' : WEEK[target];
+    return { delta: delta, label: label, time: item.time };
+  }
+
+  /* ── Chrome ────────────────────────────────────────────────────── */
+  const TABS = [
+    { id: 'home', label: '首页', icon: 'house', on: 'house-fill' },
+    { id: 'series', label: '追剧', icon: 'tv', on: 'tv-fill' },
+    { id: 'movies', label: '电影', icon: 'film', on: 'film-fill' },
+    { id: 'profile', label: '我的', icon: 'person', on: 'person-fill' }
+  ];
+
+  function largeNav(title, actions) {
+    return '<div class="nav"><div class="nav-row"><div class="nav-actions">' + (actions || '') +
+      '</div></div><h1 class="nav-large">' + esc(title) + '</h1></div>';
+  }
+
+  function compactNav(title, right, backLabel, lined) {
+    return '<div class="nav' + (lined === false ? '' : ' nav--line') + '"><div class="nav-compact">' +
+      '<button class="nav-back" data-act="back">' + icon('chevron-left', 20) + '<span>' + esc(backLabel || '返回') +
+      '</span></button><span class="nav-title">' + esc(title) + '</span>' +
+      '<div class="nav-actions">' + (right || '') + '</div></div></div>';
+  }
+
+  function tabBar(active) {
+    return '<div class="tabbar">' + TABS.map((t) =>
+      '<button class="tab-item' + (t.id === active ? ' is-on' : '') + '" data-act="tab" data-tab="' + t.id +
+      '" aria-label="' + t.label + '"><span class="tab-glyph">' +
+      icon(t.id === active ? t.on : t.icon, 25) + '</span><span class="tab-label">' + t.label + '</span></button>'
+    ).join('') + '</div>';
+  }
+
+  /* ── List rows ─────────────────────────────────────────────────── */
+  function seriesRow(item, showNote) {
+    const pct = pctOf(item);
+    const next = nextAiring(item);
+    return '<div class="row row-media">' +
+      '<button class="row-main" data-act="open" data-id="' + item.id + '">' +
+        '<span class="media-top"><span class="media-title">' + esc(item.title) + '</span>' + releaseBadge(item) + '</span>' +
+        '<span class="media-sub">' + KIND[item.kind] + ' · ' + item.current + ' / ' + item.total + ' 集</span>' +
+        (item.watch === 'planned' ? '' : '<span class="bar"><span style="width:' + pct + '%"></span></span>') +
+        (item.watch !== 'planned' && showNote && next ? '<span class="media-note">' + next.label + ' ' + next.time + ' 更新</span>' : '') +
+      '</button>' +
+      '<button class="row-more" data-act="more" data-id="' + item.id + '" aria-label="更多操作">' + icon('ellipsis', 20) + '</button>' +
+    '</div>';
+  }
+
+  function upcomingRow(entry) {
+    const item = entry.item;
+    const nextEp = Math.min(item.current + 1, item.total);
+    return '<button class="row row-tap" data-act="open" data-id="' + item.id + '">' +
+      '<span class="od-fill od-stack" style="--od-gap:3px">' +
+        '<span class="media-title">' + esc(item.title) + '</span>' +
+        '<span class="media-sub">第 ' + nextEp + ' 集</span>' +
+      '</span>' +
+      '<span class="time-chip">' + entry.next.label + ' ' + entry.next.time + '</span>' +
+    '</button>';
+  }
+
+  function movieRow(m) {
+    return '<div class="row row-media">' +
+      '<button class="row-main" data-act="open" data-id="' + m.id + '">' +
+        '<span class="media-top"><span class="media-title">' + esc(m.title) + '</span>' +
+          (m.rating ? '<span class="rating">' + icon('star', 12) + m.rating.toFixed(1) + '</span>' : '') +
+        '</span>' +
+        '<span class="media-sub">' + m.year + ' · ' + m.runtime + ' 分钟</span>' +
+      '</button>' +
+      '<button class="row-more" data-act="more" data-id="' + m.id + '" aria-label="更多操作">' + icon('ellipsis', 20) + '</button>' +
+    '</div>';
+  }
+
+  /* ── Screen: 首页 ──────────────────────────────────────────────── */
+  function homeScreen(app) {
+    const s = app.state;
+    const series = s.data.series;
+    const watching = series.filter((x) => x.watch === 'watching');
+    const upcoming = series.map((item) => ({ item: item, next: nextAiring(item) }))
+      .filter((entry) => entry.next)
+      .sort((a, b) => a.next.delta - b.next.delta)
+      .slice(0, 4);
+    const plannedAll = series.filter((x) => x.watch === 'planned').map((x) => ({
+      id: x.id, title: x.title, kindLabel: KIND[x.kind], meta: x.total + ' 集'
+    })).concat(s.data.movies.filter((x) => x.watch === 'planned').map((x) => ({
+      id: x.id, title: x.title, kindLabel: '电影', meta: x.runtime + ' 分钟'
+    })));
+    const planned = s.showAllPlanned ? plannedAll : plannedAll.slice(0, 3);
+    const doneCount = series.filter((x) => x.watch === 'completed').length +
+      s.data.movies.filter((x) => x.watch === 'seen').length;
+
+    const plannedRows = planned.map((x) =>
+      '<button class="row row-tap" data-act="open" data-id="' + x.id + '">' +
+        '<span class="od-fill od-stack" style="--od-gap:3px">' +
+          '<span class="media-title">' + esc(x.title) + '</span>' +
+          '<span class="media-sub">' + x.kindLabel + ' · ' + x.meta + '</span>' +
+        '</span>' + icon('chevron-right', 16, 'row-chev') +
+      '</button>'
+    ).join('');
+
+    return '<div class="app">' +
+      largeNav('我的影视',
+        '<button class="nav-btn" data-act="searchOpen" aria-label="搜索">' + icon('search', 22) + '</button>' +
+        '<button class="nav-btn" data-act="openAdd" aria-label="添加作品">' + icon('plus', 22) + '</button>') +
+      '<div class="app-scroll">' +
+        '<div class="sec"><div class="sec-head">正在观看</div><div class="group">' +
+          (watching.length ? watching.slice(0, 3).map((x) => seriesRow(x, false)).join('') : '<div class="row"><span class="row-value">没有正在观看的作品</span></div>') +
+          (watching.length > 3
+            ? '<button class="row row-tap" data-act="goSeries"><span class="row-label od-fill">查看全部正在观看</span>' +
+              '<span class="row-value">' + watching.length + ' 部</span>' + icon('chevron-right', 16, 'row-chev') + '</button>'
+            : '') +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">即将更新</div><div class="group">' +
+          (upcoming.length ? upcoming.map(upcomingRow).join('') : '<div class="row"><span class="row-value">暂无更新计划</span></div>') +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">待看</div><div class="group">' +
+          (plannedRows || '<div class="row"><span class="row-value">待看列表为空</span></div>') +
+          '<button class="row row-tap" data-act="togglePlanned">' +
+            '<span class="row-label od-fill">' + (s.showAllPlanned ? '收起' : '查看全部待看') + '</span>' +
+            '<span class="row-value">' + plannedAll.length + ' 部</span>' +
+            icon(s.showAllPlanned ? 'chevron-down' : 'chevron-right', 16, 'row-chev') +
+          '</button>' +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">观看统计</div><div class="stats">' +
+          '<div class="stat"><span class="stat-num">' + watching.length + '</span><span class="stat-cap">正在追</span></div>' +
+          '<div class="stat"><span class="stat-num">' + plannedAll.length + '</span><span class="stat-cap">待看</span></div>' +
+          '<div class="stat"><span class="stat-num">' + doneCount + '</span><span class="stat-cap">已看完</span></div>' +
+        '</div></div>' +
+      '</div>' + tabBar('home') + '</div>';
+  }
+
+  /* ── Screen: 追剧 ──────────────────────────────────────────────── */
+  function seriesScreen(app) {
+    const s = app.state;
+    const all = s.data.series.filter((x) => x.kind === s.seriesType);
+    const visible = s.seriesFilter === 'all' ? all : all.filter((x) => x.release === s.seriesFilter);
+    const watching = visible.filter((x) => x.watch === 'watching');
+    const planned = visible.filter((x) => x.watch === 'planned');
+    const completed = visible.filter((x) => x.watch === 'completed');
+
+    const chips = [['all', '全部'], ['releasing', '更新中'], ['finished', '已完结']].map((pair) =>
+      '<button class="chip' + (s.seriesFilter === pair[0] ? ' is-on' : '') + '" data-act="filter" data-v="' +
+      pair[0] + '">' + pair[1] + '</button>'
+    ).join('');
+
+    let body = '';
+    if (!visible.length) {
+      body = '<div class="empty"><span class="empty-ico">' + icon('tv', 26) + '</span>' +
+        '<h3>没有符合条件的作品</h3><p>换一个更新状态筛选，或添加新的' + KIND[s.seriesType] + '作品。</p>' +
+        '<button class="btn-fill" data-act="openAdd">添加作品</button></div>';
+    } else {
+      if (watching.length) {
+        body += '<div class="sec"><div class="sec-head">正在观看 · ' + watching.length + '</div><div class="group">' +
+          watching.map((x) => seriesRow(x, true)).join('') + '</div></div>';
+      }
+      if (planned.length) {
+        body += '<div class="sec"><div class="sec-head">待看 · ' + planned.length + '</div><div class="group">' +
+          planned.map((x) => seriesRow(x, true)).join('') + '</div></div>';
+      }
+      if (completed.length) {
+        body += '<div class="sec"><div class="group">' +
+          '<button class="row row-tap" data-act="toggleDone">' +
+            '<span class="row-label od-fill">已看完</span>' +
+            '<span class="row-value">' + completed.length + ' 部</span>' +
+            icon(s.doneOpen ? 'chevron-down' : 'chevron-right', 16, 'row-chev') +
+          '</button>' +
+          (s.doneOpen ? completed.map((x) => seriesRow(x, true)).join('') : '') +
+        '</div></div>';
+      }
+    }
+
+    return '<div class="app">' +
+      largeNav('追剧', '<button class="nav-btn" data-act="openAdd" aria-label="添加作品">' + icon('plus', 22) + '</button>') +
+      '<div class="app-scroll">' +
+        '<div class="seg-wrap"><div class="seg" role="tablist" aria-label="作品类型">' +
+          '<button class="' + (s.seriesType === 'anime' ? 'is-on' : '') + '" data-act="seriesType" data-v="anime" role="tab" aria-selected="' + (s.seriesType === 'anime') + '">动漫</button>' +
+          '<button class="' + (s.seriesType === 'tv' ? 'is-on' : '') + '" data-act="seriesType" data-v="tv" role="tab" aria-selected="' + (s.seriesType === 'tv') + '">美剧</button>' +
+        '</div></div>' +
+        '<div class="chips" role="group" aria-label="更新状态筛选">' + chips + '</div>' +
+        body +
+      '</div>' + tabBar('series') + '</div>';
+  }
+
+  /* ── Screen: 电影 ──────────────────────────────────────────────── */
+  function moviesScreen(app) {
+    const s = app.state;
+    const list = s.data.movies.filter((m) => (s.movieFilter === 'planned' ? m.watch === 'planned' : m.watch === 'seen'));
+    let body;
+    if (!list.length) {
+      body = '<div class="empty"><span class="empty-ico">' + icon('film', 26) + '</span>' +
+        '<h3>' + (s.movieFilter === 'planned' ? '待看电影是空的' : '还没有已看电影') + '</h3>' +
+        '<p>' + (s.movieFilter === 'planned'
+          ? '把想看的电影加进来，看完后会自动移到已看。'
+          : '标记为已看的电影会出现在这里，并可以补上评分。') + '</p>' +
+        '<button class="btn-fill" data-act="openAdd">添加电影</button></div>';
+    } else {
+      body = '<div class="sec"><div class="sec-head">' +
+        (s.movieFilter === 'planned' ? '待看 · ' + list.length + ' 部' : '已看 · ' + list.length + ' 部') +
+        '</div><div class="group">' + list.map(movieRow).join('') + '</div></div>';
+    }
+
+    return '<div class="app">' +
+      largeNav('电影', '<button class="nav-btn" data-act="openAdd" aria-label="添加电影">' + icon('plus', 22) + '</button>') +
+      '<div class="app-scroll">' +
+        '<div class="seg-wrap"><div class="seg" role="tablist" aria-label="电影状态">' +
+          '<button class="' + (s.movieFilter === 'planned' ? 'is-on' : '') + '" data-act="movieFilter" data-v="planned" role="tab" aria-selected="' + (s.movieFilter === 'planned') + '">待看</button>' +
+          '<button class="' + (s.movieFilter === 'seen' ? 'is-on' : '') + '" data-act="movieFilter" data-v="seen" role="tab" aria-selected="' + (s.movieFilter === 'seen') + '">已看</button>' +
+        '</div></div>' + body +
+      '</div>' + tabBar('movies') + '</div>';
+  }
+
+  /* ── Screen: 我的 ──────────────────────────────────────────────── */
+  function profileScreen(app) {
+    const s = app.state;
+    const animeDone = s.data.series.filter((x) => x.kind === 'anime' && x.watch === 'completed').length;
+    const tvDone = s.data.series.filter((x) => x.kind === 'tv' && x.watch === 'completed').length;
+    const movieDone = s.data.movies.filter((x) => x.watch === 'seen').length;
+    const watching = s.data.series.filter((x) => x.watch === 'watching').length;
+    const planned = s.data.series.filter((x) => x.watch === 'planned').length +
+      s.data.movies.filter((x) => x.watch === 'planned').length;
+
+    const statRow = (label, value) => '<div class="row"><span class="row-label od-fill">' + label +
+      '</span><span class="row-value">' + value + '</span></div>';
+
+    return '<div class="app">' +
+      largeNav('我的') +
+      '<div class="app-scroll">' +
+        '<div class="sec"><div class="sec-head">观看统计</div><div class="group">' +
+          statRow('动漫已看完', animeDone) + statRow('美剧已看完', tvDone) + statRow('电影已看', movieDone) +
+          statRow('正在追', watching) + statRow('待看', planned) +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">外观</div><div class="group">' +
+          '<button class="row row-tap" role="switch" aria-checked="' + (s.pref === 'system' ? 'true' : 'false') + '" data-act="toggleFollow">' +
+            '<span class="row-label od-fill">跟随系统</span><span class="switch-ui" aria-hidden="true"></span>' +
+          '</button>' +
+          '<button class="row row-tap" role="switch" aria-checked="' + (s.theme === 'dark' ? 'true' : 'false') + '" data-act="toggleDark"' +
+            (s.pref === 'system' ? ' disabled aria-disabled="true"' : '') + '>' +
+            '<span class="row-label od-fill">深色模式</span><span class="switch-ui" aria-hidden="true"></span>' +
+          '</button>' +
+        '</div><p class="sec-foot">跟随系统随 iOS 切换；关闭后可手动固定深浅。</p></div>' +
+        '<div class="sec"><div class="sec-head">设置</div><div class="group">' +
+          '<button class="row row-tap" role="switch" aria-checked="' + (s.reminder ? 'true' : 'false') + '" data-act="toggleReminder">' +
+            '<span class="row-label od-fill">更新提醒</span><span class="switch-ui" aria-hidden="true"></span>' +
+          '</button>' +
+          '<button class="row row-tap" data-act="dataInfo">' +
+            '<span class="row-label od-fill">数据导入与导出</span>' + icon('chevron-right', 16, 'row-chev') +
+          '</button>' +
+          '<button class="row row-tap" data-act="about">' +
+            '<span class="row-label od-fill">关于 ReelTrack</span><span class="row-value">1.0.0</span>' + icon('chevron-right', 16, 'row-chev') +
+          '</button>' +
+        '</div></div>' +
+      '</div>' + tabBar('profile') + '</div>';
+  }
+
+  /* ── Screen: 详情 ──────────────────────────────────────────────── */
+  function detailScreen(app) {
+    const series = findSeries(app, app.state.route.id);
+    if (series) return seriesDetail(app, series);
+    const movie = findMovie(app, app.state.route.id);
+    if (movie) return movieDetail(app, movie);
+    return homeScreen(app);
+  }
+
+  function seriesDetail(app, item) {
+    const pct = pctOf(item);
+    const next = nextAiring(item);
+    const remaining = Math.max(0, item.total - item.current);
+    const metaText = item.current === item.total ? '已全部看完'
+      : item.current === 0 ? '尚未开始' : '还剩 ' + remaining + ' 集';
+
+    const watchSeg = [['planned', '待看'], ['watching', '正在追'], ['completed', '已看完']].map((pair) =>
+      '<button class="' + (item.watch === pair[0] ? 'is-on' : '') + '" data-act="setWatch" data-v="' + pair[0] +
+      '">' + pair[1] + '</button>'
+    ).join('');
+
+    const kv = (label, value) => '<div class="row"><span class="row-label od-fill">' + label +
+      '</span><span class="row-value">' + value + '</span></div>';
+
+    const updateRows = item.release === 'releasing'
+      ? kv('更新时间', WEEK[item.weekday - 1] + ' · ' + item.time) +
+        (next ? kv('下次更新', '<span class="time-chip">' + next.label + ' ' + next.time + '</span>') : '')
+      : '';
+
+    return '<div class="app app--plain">' +
+      compactNav(item.title,
+        '<button class="nav-btn" data-act="more" data-id="' + item.id + '" aria-label="更多操作">' + icon('ellipsis', 22) + '</button>',
+        '追剧') +
+      '<div class="app-scroll">' +
+        '<div class="sec"><div class="sec-head">基本信息</div><div class="group">' +
+          kv('类型', KIND[item.kind]) + kv('上映年份', item.year) +
+          kv('作品更新状态', releaseBadge(item)) +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">观看状态</div><div class="group" style="padding:10px 0">' +
+          '<div class="seg" role="group" aria-label="个人观看状态">' + watchSeg + '</div>' +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">观看进度</div>' +
+          '<div class="progress-card">' +
+            '<div class="step-row">' +
+              '<button class="step" data-act="bump" data-delta="-1" aria-label="减一集"' + (item.current <= 0 ? ' disabled' : '') + '>' + icon('minus', 20) + '</button>' +
+              '<div class="count-row">' +
+                '<button class="count-num" data-act="openProgress" aria-label="修改观看集数">' + item.current + '</button>' +
+                '<span class="count-total">/ ' + item.total + ' 集</span>' +
+              '</div>' +
+              '<button class="step" data-act="bump" data-delta="1" aria-label="加一集"' + (item.current >= item.total ? ' disabled' : '') + '>' + icon('plus', 20) + '</button>' +
+            '</div>' +
+            '<span class="bar bar-lg"><span style="width:' + pct + '%"></span></span>' +
+            '<span class="progress-meta"><b>' + pct + '%</b> · ' + metaText + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sec"><div class="sec-head">更新信息</div><div class="group">' +
+          kv('更新状态', releaseBadge(item)) + kv('总集数', item.total + ' 集') + updateRows +
+        '</div></div>' +
+        '<div class="sec"><div class="group">' +
+          (item.watch === 'completed'
+            ? '<button class="row row-action" data-act="setWatch" data-v="watching">移回正在追</button>'
+            : '<button class="row row-action" data-act="askComplete" data-id="' + item.id + '">标记为已看完</button>') +
+        '</div></div>' +
+        '<div class="sec"><div class="group">' +
+          '<button class="row row-danger" data-act="askDelete" data-id="' + item.id + '">删除作品</button>' +
+        '</div></div>' +
+      '</div></div>';
+  }
+
+  function movieDetail(app, movie) {
+    const kv = (label, value) => '<div class="row"><span class="row-label od-fill">' + label +
+      '</span><span class="row-value">' + value + '</span></div>';
+    const seen = movie.watch === 'seen';
+
+    return '<div class="app app--plain">' +
+      compactNav(movie.title,
+        '<button class="nav-btn" data-act="more" data-id="' + movie.id + '" aria-label="更多操作">' + icon('ellipsis', 22) + '</button>',
+        '电影') +
+      '<div class="app-scroll">' +
+        '<div class="sec"><div class="sec-head">基本信息</div><div class="group">' +
+          kv('类型', '电影') + kv('上映年份', movie.year) + kv('片长', movie.runtime + ' 分钟') +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">个人评分</div><div class="group" style="padding:12px 16px">' +
+          '<div class="row" style="min-height:0;padding:0;background:none">' +
+            starsHTML(movie.rating, true) +
+            '<span class="row-value od-fill" style="text-align:right">' + (movie.rating ? movie.rating.toFixed(1) + ' 分' : '未评分') + '</span>' +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sec"><div class="sec-head">观看状态</div><div class="group">' +
+          kv('状态', watchBadge(seen ? 'seen' : 'planned')) +
+        '</div></div>' +
+        '<div class="sec"><div class="group">' +
+          (seen
+            ? '<button class="row row-action" data-act="markPlanned" data-id="' + movie.id + '">移回待看</button>'
+            : '<button class="row row-action" data-act="askComplete" data-id="' + movie.id + '">标记为已看</button>') +
+        '</div></div>' +
+        '<div class="sec"><div class="group">' +
+          '<button class="row row-danger" data-act="askDelete" data-id="' + movie.id + '">删除电影</button>' +
+        '</div></div>' +
+      '</div></div>';
+  }
+
+  /* ── Screen: 更新时间 ──────────────────────────────────────────── */
+  function timePreview(app) {
+    const d = app.state.timeDraft;
+    if (!d) return '';
+    const next = nextAiring({ release: 'releasing', weekday: d.weekday, time: d.time });
+    return next ? next.label + ' ' + next.time : d.time;
+  }
+
+  function wheelHTML(col, values, selected) {
+    return '<div class="wheel" data-wheel="' + col + '">' + values.map((v) =>
+      '<button class="wheel-row' + (v === selected ? ' is-center' : '') + '" data-act="wheelPick" data-col="' + col +
+      '" data-val="' + v + '">' + v + '</button>'
+    ).join('') + '</div>';
+  }
+
+  function timeScreen(app) {
+    const s = app.state;
+    const draft = s.timeDraft || { weekday: 5, time: '20:00' };
+    const parts = draft.time.split(':');
+    const hour = parts[0];
+    const minute = parts[1];
+    const hours = [];
+    const minutes = [];
+    for (let i = 0; i < 24; i += 1) hours.push(String(i).padStart(2, '0'));
+    for (let i = 0; i < 60; i += 5) minutes.push(String(i).padStart(2, '0'));
+    const minuteSel = minutes.indexOf(minute) >= 0 ? minute : '00';
+
+    const weekRows = WEEK.map((label, index) =>
+      '<button class="row row-tap" data-act="pickWeek" data-week="' + (index + 1) + '">' +
+        '<span class="row-label od-fill">' + label + '</span>' +
+        (draft.weekday === index + 1 ? '<span class="check">' + icon('checkmark', 19) + '</span>' : '') +
+      '</button>'
+    ).join('');
+
+    return '<div class="app app--plain">' +
+      '<div class="nav nav--line"><div class="nav-compact">' +
+        '<button class="nav-textbtn" data-act="timeCancel">取消</button>' +
+        '<span class="nav-title">更新时间</span>' +
+        '<button class="nav-textbtn od-nowrap" style="justify-self:end;font-weight:600" data-act="timeDone">完成</button>' +
+      '</div></div>' +
+      '<div class="app-scroll">' +
+        '<div class="sec"><div class="sec-head">星期</div><div class="group">' + weekRows + '</div></div>' +
+        '<div class="sec"><div class="sec-head">时间</div><div class="group" style="padding-top:2px">' +
+          '<div class="wheel-wrap">' +
+            '<div class="wheel-band" aria-hidden="true"></div>' +
+            wheelHTML('hour', hours, hour) +
+            '<span class="wheel-sep">:</span>' +
+            wheelHTML('minute', minutes, minuteSel) +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sec"><div class="group">' +
+          '<div class="row"><span class="row-label od-fill">下次更新</span>' +
+            '<span class="row-value" data-time-preview>' + timePreview(app) + '</span></div>' +
+        '</div><p class="form-hint">已完结的作品不显示下次更新时间。</p></div>' +
+      '</div></div>';
+  }
+
+  /* ── Screen: 搜索 ──────────────────────────────────────────────── */
+  function searchResults(app) {
+    const q = (app.state.q || '').trim();
+    if (!q) return '<p class="search-tip">输入作品名称，搜索动漫、美剧与电影。</p>';
+    const groups = [
+      ['动漫', app.state.data.series.filter((x) => x.kind === 'anime' && x.title.indexOf(q) >= 0), (x) => x.year + ' · ' + x.total + ' 集'],
+      ['美剧', app.state.data.series.filter((x) => x.kind === 'tv' && x.title.indexOf(q) >= 0), (x) => x.year + ' · ' + x.total + ' 集'],
+      ['电影', app.state.data.movies.filter((x) => x.title.indexOf(q) >= 0), (x) => x.year + ' · ' + x.runtime + ' 分钟']
+    ].filter((g) => g[1].length);
+
+    if (!groups.length) {
+      return '<div class="empty"><span class="empty-ico">' + icon('search', 26) + '</span>' +
+        '<h3>没有找到相关作品</h3><p>换个关键词，或直接添加这部作品。</p></div>';
+    }
+    return groups.map((g) =>
+      '<div class="sec"><div class="sec-head">' + g[0] + ' · ' + g[1].length + '</div><div class="group">' +
+        g[1].map((x) => '<button class="row row-tap" data-act="open" data-id="' + x.id + '">' +
+          '<span class="od-fill od-stack" style="--od-gap:3px">' +
+            '<span class="media-title">' + esc(x.title) + '</span>' +
+            '<span class="media-sub">' + g[2](x) + '</span>' +
+          '</span>' + icon('chevron-right', 16, 'row-chev') + '</button>').join('') +
+      '</div></div>'
+    ).join('');
+  }
+
+  function searchScreen(app) {
+    const s = app.state;
+    return '<div class="app app--plain">' +
+      '<div class="nav"><div class="search-bar">' +
+        '<div class="search-field' + (s.q ? ' has-text' : '') + '">' + icon('search', 16) +
+          '<input data-input="q" value="' + esc(s.q || '') + '" placeholder="搜索作品" aria-label="搜索作品" autocomplete="off" enterkeyhint="search">' +
+          '<button class="search-clear" data-act="clearSearch" aria-label="清除搜索">' + icon('xmark', 15) + '</button>' +
+        '</div>' +
+        '<button class="search-cancel" data-act="searchCancel">取消</button>' +
+      '</div></div>' +
+      '<div class="app-scroll"><div data-results>' + searchResults(app) + '</div></div>' +
+    '</div>';
+  }
+
+  /* ── Overlays ──────────────────────────────────────────────────── */
+  function ensureDraft(app) {
+    const s = app.state;
+    if (s.draft) return s.draft;
+    const editId = s.overlay && s.overlay.editId;
+    const item = editId ? findAny(app, editId) : null;
+    if (item) {
+      s.draft = {
+        kind: item.kind || 'movie',
+        title: item.title,
+        year: String(item.year || ''),
+        total: String(item.total || ''),
+        current: String(item.current || ''),
+        watch: item.watch === 'seen' ? 'completed' : item.watch,
+        release: item.release || 'releasing',
+        weekday: item.weekday || 5,
+        time: item.time || '20:00',
+        note: item.note || '',
+        runtime: String(item.runtime || ''),
+        rating: item.rating || 0
+      };
+    } else {
+      const preset = (s.overlay && s.overlay.kind) || 'anime';
+      s.draft = {
+        kind: preset, title: '', year: '', total: '', current: '0',
+        watch: 'planned', release: 'releasing', weekday: 5, time: '20:00',
+        note: '', runtime: '', rating: 0
+      };
+    }
+    return s.draft;
+  }
+
+  function addSheet(app) {
+    const s = app.state;
+    const d = ensureDraft(app);
+    const editing = !!(s.overlay && s.overlay.editId);
+    const isMovie = d.kind === 'movie';
+    const ready = d.title.trim().length > 0;
+
+    const field = (label, key, placeholder, mode) =>
+      '<div class="form-row"><span class="row-label">' + label + '</span>' +
+        '<input data-field="' + key + '" aria-label="' + label + '" value="' + esc(d[key] || '') + '" placeholder="' +
+        placeholder + '"' + (mode ? ' inputmode="' + mode + '"' : '') + ' autocomplete="off"></div>';
+
+    const typeSeg = [['anime', '动漫'], ['tv', '美剧'], ['movie', '电影']].map((pair) =>
+      '<button class="' + (d.kind === pair[0] ? 'is-on' : '') + '" data-act="addKind" data-v="' + pair[0] + '">' + pair[1] + '</button>'
+    ).join('');
+
+    const watchSeg = (isMovie ? [['planned', '待看'], ['completed', '已看']] : [['planned', '待看'], ['watching', '正在追'], ['completed', '已看完']]).map((pair) =>
+      '<button class="' + (d.watch === pair[0] ? 'is-on' : '') + '" data-act="addWatch" data-v="' + pair[0] + '">' + pair[1] + '</button>'
+    ).join('');
+
+    const releaseSeg = [['releasing', '更新中'], ['finished', '已完结']].map((pair) =>
+      '<button class="' + (d.release === pair[0] ? 'is-on' : '') + '" data-act="addRelease" data-v="' + pair[0] + '">' + pair[1] + '</button>'
+    ).join('');
+
+    const episodeGroup = isMovie ? '' :
+      '<div class="sec"><div class="sec-head">剧集信息</div><div class="group">' +
+        field('总集数', 'total', '24', 'numeric') +
+        field('当前观看集数', 'current', '0', 'numeric') +
+      '</div>' +
+      '<p class="seg-label">观看状态</p>' +
+      '<div class="group" style="padding:10px 0"><div class="seg" role="group" aria-label="观看状态">' + watchSeg + '</div></div>' +
+      '<p class="seg-label">作品更新状态</p>' +
+      '<div class="group" style="padding:10px 0"><div class="seg" role="group" aria-label="作品更新状态">' + releaseSeg + '</div></div>' +
+      '</div>';
+
+    const releaseGroup = (!isMovie && d.release === 'releasing')
+      ? '<div class="sec"><div class="sec-head">更新设置</div><div class="group">' +
+          '<button class="row row-tap" data-act="openTime" data-from="add">' +
+            '<span class="row-label od-fill">更新时间</span>' +
+            '<span class="row-value">' + WEEK[d.weekday - 1] + ' · ' + d.time + '</span>' +
+            icon('chevron-right', 16, 'row-chev') + '</button>' +
+        '</div></div>'
+      : '';
+
+    const movieGroup = isMovie
+      ? '<div class="sec"><div class="sec-head">电影信息</div><div class="group">' +
+          field('片长（分钟）', 'runtime', '120', 'numeric') +
+          '<div class="row"><span class="row-label od-fill">个人评分</span>' +
+            '<span class="stars is-interactive" role="group" aria-label="个人评分">' +
+              [1, 2, 3, 4, 5].map((i) => '<button class="star' + (i <= Math.round(d.rating) ? ' is-on' : '') +
+                '" data-act="rateDraft" data-v="' + i + '" aria-label="' + i + ' 星">' + icon('star', 20) + '</button>').join('') +
+            '</span></div>' +
+        '</div></div>'
+      : '';
+
+    return '<div class="overlay" data-act="dismiss"><div class="sheet is-tall" role="dialog" aria-modal="true" aria-label="' +
+      (editing ? '编辑作品' : '添加作品') + '">' +
+      '<div class="sheet-grab"></div>' +
+      '<div class="sheet-nav">' +
+        '<button class="sheet-action" data-act="closeAdd">取消</button>' +
+        '<span>' + (editing ? '编辑作品' : '添加作品') + '</span>' +
+        '<button class="sheet-action is-right' + (ready ? '' : ' is-disabled') + '" data-act="commitAdd"' + (ready ? '' : ' disabled') + '>' +
+          (editing ? '保存' : '添加') + '</button>' +
+      '</div>' +
+      '<div class="sheet-body">' +
+        '<div class="seg-wrap"><div class="seg" role="group" aria-label="作品类型">' + typeSeg + '</div></div>' +
+        '<div class="sec"><div class="sec-head">基本信息</div><div class="group">' +
+          field('名称', 'title', '必填', '') +
+          field('上映年份', 'year', '2024', 'numeric') +
+          field('备注', 'note', '可选', '') +
+        '</div><p class="form-hint">名称是必填项，填写后右上角「' + (editing ? '保存' : '添加') + '」才可用。</p></div>' +
+        episodeGroup +
+        releaseGroup +
+        movieGroup +
+        '<p class="form-hint" style="padding-top:18px">' + (isMovie ? '电影没有集数与更新信息，不记录观看进度。' : '更新状态选择「已完结」后，不需要再设置更新时间。') + '</p>' +
+      '</div></div></div>';
+  }
+
+  function progressSheet(app) {
+    const item = findSeries(app, app.state.overlay.id);
+    if (!item) return '';
+    const value = clamp(Number(app.state.draftCount) || 0, 0, item.total);
+    const pct = item.total ? Math.round((value / item.total) * 100) : 0;
+
+    return '<div class="overlay" data-act="dismiss"><div class="sheet" role="dialog" aria-modal="true" aria-label="编辑观看进度">' +
+      '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head"><h2>编辑观看进度</h2><p>' + esc(item.title) + '</p></div>' +
+      '<div style="padding:18px 16px 0">' +
+        '<div class="progress-card" style="margin:0">' +
+          '<div class="step-row">' +
+            '<button class="step" data-act="draftBump" data-delta="-1" aria-label="减一集">' + icon('minus', 20) + '</button>' +
+            '<div class="count-row">' +
+              '<input class="count-num" data-count="draft" inputmode="numeric" aria-label="观看集数" value="' + value + '">' +
+              '<span class="count-total">/ ' + item.total + ' 集</span>' +
+            '</div>' +
+            '<button class="step" data-act="draftBump" data-delta="1" aria-label="加一集">' + icon('plus', 20) + '</button>' +
+          '</div>' +
+          '<span class="bar bar-lg"><span data-draft-bar style="width:' + pct + '%"></span></span>' +
+          '<span class="progress-meta"><b data-draft-pct>' + pct + '%</b> · 共 ' + item.total + ' 集</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sheet-actions">' +
+        '<button class="btn-plain" data-act="closeProgress">取消</button>' +
+        '<button class="btn-fill" style="height:50px" data-act="saveProgress">保存</button>' +
+      '</div>' +
+    '</div></div>';
+  }
+
+  function moreSheet(app, id) {
+    const series = findSeries(app, id);
+    const movie = findMovie(app, id);
+    if (!series && !movie) return '';
+    let options = '<button data-act="openEdit" data-id="' + id + '">编辑信息</button>';
+    if (series) {
+      if (series.watch !== 'completed') {
+        options += '<button data-act="askComplete" data-id="' + id + '">标记为已看完</button>';
+      } else {
+        options += '<button data-act="setWatch" data-v="watching" data-id="' + id + '">移回正在追</button>';
+      }
+      options += '<button class="is-danger" data-act="askDelete" data-id="' + id + '">删除作品</button>';
+    } else {
+      options += movie.watch === 'seen'
+        ? '<button data-act="markPlanned" data-id="' + id + '">移回待看</button>'
+        : '<button data-act="askComplete" data-id="' + id + '">标记为已看</button>';
+      options += '<button class="is-danger" data-act="askDelete" data-id="' + id + '">删除电影</button>';
+    }
+
+    return '<div class="overlay" data-act="dismiss"><div class="action-sheet" role="dialog" aria-modal="true" aria-label="更多操作">' +
+      '<div class="as-group">' + options + '</div>' +
+      '<div class="as-group"><button class="is-strong" data-act="dismiss">取消</button></div>' +
+    '</div></div>';
+  }
+
+  function completeAlert(app, id) {
+    const series = findSeries(app, id);
+    const movie = findMovie(app, id);
+    const title = series ? series.title : movie ? movie.title : '这部作品';
+    const isMovie = !series;
+    const message = isMovie
+      ? '《' + title + '》会从待看移到已看，之后可以补上评分。'
+      : '《' + title + '》共 ' + series.total + ' 集，确认后移到已看完，随时可以改回。';
+    return '<div class="overlay is-center" data-act="dismiss"><div class="alert" role="alertdialog" aria-modal="true">' +
+      '<div class="alert-body"><h3>' + (isMovie ? '标记为已看？' : '标记为已看完？') + '</h3><p>' + esc(message) + '</p></div>' +
+      '<div class="alert-actions"><button data-act="dismiss">取消</button>' +
+      '<button class="is-strong" data-act="confirmComplete" data-id="' + id + '">' + (isMovie ? '标记已看' : '标记已完成') + '</button></div>' +
+    '</div></div>';
+  }
+
+  function deleteAlert(app, id) {
+    const item = findAny(app, id);
+    const name = item ? item.title : '这部作品';
+    return '<div class="overlay is-center" data-act="dismiss"><div class="alert" role="alertdialog" aria-modal="true">' +
+      '<div class="alert-body"><h3>删除「' + esc(name) + '」？</h3><p>观看进度与评分会一起删除，此操作无法撤销。</p></div>' +
+      '<div class="alert-actions"><button data-act="dismiss">取消</button>' +
+      '<button class="is-danger" data-act="confirmDelete" data-id="' + id + '">删除</button></div>' +
+    '</div></div>';
+  }
+
+  function infoAlert(app) {
+    const o = app.state.overlay;
+    return '<div class="overlay is-center" data-act="dismiss"><div class="alert" role="alertdialog" aria-modal="true">' +
+      '<div class="alert-body"><h3>' + esc(o.title) + '</h3><p>' + esc(o.message) + '</p></div>' +
+      '<div class="alert-actions"><button class="is-strong" data-act="dismiss">好</button></div>' +
+    '</div></div>';
+  }
+
+  function overlayHtml(app) {
+    const o = app.state.overlay;
+    if (!o) return '';
+    if (o.type === 'add') return addSheet(app);
+    if (o.type === 'progress') return progressSheet(app);
+    if (o.type === 'more') return moreSheet(app, o.id);
+    if (o.type === 'complete') return completeAlert(app, o.id);
+    if (o.type === 'delete') return deleteAlert(app, o.id);
+    if (o.type === 'info') return infoAlert(app);
+    return '';
+  }
+
+  /* ── Actions ───────────────────────────────────────────────────── */
+  function openTime(app, from) {
+    const s = app.state;
+    if (from === 'add') {
+      const d = ensureDraft(app);
+      s.timeDraft = { weekday: d.weekday || 5, time: d.time || '20:00' };
+      s.route = { name: 'time', from: 'add' };
+    } else {
+      const item = findSeries(app, s.route.id);
+      if (!item) return;
+      s.timeDraft = { weekday: item.weekday || 5, time: item.time || '20:00' };
+      s.route = { name: 'time', id: item.id, from: 'detail' };
+    }
+    render(app);
+  }
+
+  const ACTIONS = {
+    tab(app, el) {
+      app.state.tab = el.dataset.tab;
+      app.state.route = { name: 'tab' };
+      app.state.overlay = null;
+      app.state.draft = null;
+      render(app);
+    },
+    open(app, el) {
+      const s = app.state;
+      s.back = s.route.name === 'tab' ? { name: 'tab' } : JSON.parse(JSON.stringify(s.route));
+      s.route = { name: 'detail', id: el.dataset.id };
+      s.overlay = null;
+      render(app);
+    },
+    back(app) {
+      const s = app.state;
+      s.route = s.back || { name: 'tab' };
+      s.back = null;
+      s.overlay = null;
+      render(app);
+    },
+    searchOpen(app) {
+      app.state.route = { name: 'search' };
+      app.state.q = '';
+      render(app);
+    },
+    searchCancel(app) {
+      app.state.route = { name: 'tab' };
+      render(app);
+    },
+    clearSearch(app) {
+      app.state.q = '';
+      render(app);
+      const input = app.frame.querySelector('[data-input="q"]');
+      if (input) input.focus();
+    },
+    seriesType(app, el) {
+      app.state.seriesType = el.dataset.v;
+      render(app);
+    },
+    goSeries(app) {
+      app.state.tab = 'series';
+      app.state.route = { name: 'tab' };
+      render(app);
+    },
+    filter(app, el) {
+      app.state.seriesFilter = el.dataset.v;
+      render(app);
+    },
+    movieFilter(app, el) {
+      app.state.movieFilter = el.dataset.v;
+      render(app);
+    },
+    togglePlanned(app) {
+      app.state.showAllPlanned = !app.state.showAllPlanned;
+      render(app);
+    },
+    toggleDone(app) {
+      app.state.doneOpen = !app.state.doneOpen;
+      render(app);
+    },
+    more(app, el) {
+      app.state.overlay = { type: 'more', id: el.dataset.id };
+      render(app);
+    },
+    openAdd(app) {
+      const s = app.state;
+      const kind = s.tab === 'movies' ? 'movie' : s.tab === 'series' ? s.seriesType : 'anime';
+      s.overlay = { type: 'add', kind: kind };
+      s.draft = null;
+      render(app);
+    },
+    openEdit(app, el) {
+      app.state.overlay = { type: 'add', editId: el.dataset.id };
+      app.state.draft = null;
+      render(app);
+    },
+    closeAdd(app) {
+      app.state.overlay = null;
+      app.state.draft = null;
+      render(app);
+    },
+    addKind(app, el) {
+      ensureDraft(app).kind = el.dataset.v;
+      render(app);
+    },
+    addWatch(app, el) {
+      ensureDraft(app).watch = el.dataset.v;
+      render(app);
+    },
+    addRelease(app, el) {
+      ensureDraft(app).release = el.dataset.v;
+      render(app);
+    },
+    rateDraft(app, el) {
+      ensureDraft(app).rating = Number(el.dataset.v);
+      render(app);
+    },
+    commitAdd(app) {
+      const s = app.state;
+      const d = s.draft;
+      if (!d || !d.title.trim()) return;
+      const editId = s.overlay && s.overlay.editId;
+      const year = parseInt(d.year, 10) || new Date().getFullYear();
+
+      if (d.kind === 'movie') {
+        const runtime = parseInt(d.runtime, 10) || 0;
+        const watch = d.watch === 'completed' ? 'seen' : 'planned';
+        if (editId) {
+          const m = findMovie(app, editId);
+          if (m) Object.assign(m, { title: d.title.trim(), year: year, runtime: runtime, watch: watch, rating: Number(d.rating) || 0 });
+          s.route = { name: 'detail', id: editId };
+        } else {
+          const id = 'mv-' + Date.now();
+          s.data.movies.unshift({ id: id, title: d.title.trim(), year: year, runtime: runtime, watch: 'planned', rating: Number(d.rating) || 0 });
+          s.route = { name: 'detail', id: id };
+        }
+      } else {
+        const total = Math.max(1, parseInt(d.total, 10) || 1);
+        const current = clamp(parseInt(d.current, 10) || 0, 0, total);
+        const payload = {
+          kind: d.kind,
+          title: d.title.trim(),
+          year: year,
+          total: total,
+          current: current,
+          watch: d.watch,
+          release: d.release,
+          weekday: d.release === 'releasing' ? d.weekday : null,
+          time: d.release === 'releasing' ? d.time : null,
+          note: d.note || ''
+        };
+        if (editId) {
+          const item = findSeries(app, editId);
+          if (item) Object.assign(item, payload);
+          s.route = { name: 'detail', id: editId };
+        } else {
+          const id = 'sr-' + Date.now();
+          s.data.series.unshift(Object.assign({ id: id }, payload));
+          s.route = { name: 'detail', id: id };
+        }
+      }
+      s.overlay = null;
+      s.draft = null;
+      s.back = { name: 'tab' };
+      render(app);
+    },
+    openProgress(app) {
+      const item = findSeries(app, app.state.route.id);
+      if (!item) return;
+      app.state.draftCount = item.current;
+      app.state.overlay = { type: 'progress', id: item.id };
+      render(app);
+    },
+    closeProgress(app) {
+      app.state.overlay = null;
+      render(app);
+    },
+    draftBump(app, el) {
+      const item = findSeries(app, app.state.overlay.id);
+      if (!item) return;
+      app.state.draftCount = clamp((Number(app.state.draftCount) || 0) + Number(el.dataset.delta), 0, item.total);
+      render(app);
+    },
+    saveProgress(app) {
+      const s = app.state;
+      const item = findSeries(app, s.overlay.id);
+      if (!item) return;
+      item.current = clamp(Number(s.draftCount) || 0, 0, item.total);
+      if (item.watch === 'planned' && item.current > 0) item.watch = 'watching';
+      if (item.current === item.total && item.watch !== 'completed') {
+        s.overlay = { type: 'complete', id: item.id };
+      } else {
+        s.overlay = null;
+      }
+      render(app);
+    },
+    bump(app, el) {
+      const s = app.state;
+      const item = findSeries(app, s.route.id);
+      if (!item) return;
+      item.current = clamp(item.current + Number(el.dataset.delta), 0, item.total);
+      if (item.watch === 'planned' && item.current > 0) item.watch = 'watching';
+      if (item.current === item.total && item.watch !== 'completed') {
+        s.overlay = { type: 'complete', id: item.id };
+      }
+      render(app);
+    },
+    setWatch(app, el) {
+      const s = app.state;
+      const value = el.dataset.v;
+      const id = el.dataset.id || (s.route.name === 'detail' ? s.route.id : null);
+      const item = id ? findSeries(app, id) : null;
+      if (!item) return;
+      if (value === 'completed') {
+        if (item.watch === 'completed') return;
+        s.overlay = { type: 'complete', id: item.id };
+        render(app);
+        return;
+      }
+      item.watch = value;
+      if (value === 'planned') item.current = 0;
+      s.overlay = null;
+      render(app);
+    },
+    askComplete(app, el) {
+      app.state.overlay = { type: 'complete', id: el.dataset.id };
+      render(app);
+    },
+    confirmComplete(app, el) {
+      const s = app.state;
+      const id = el.dataset.id;
+      const series = findSeries(app, id);
+      if (series) {
+        series.watch = 'completed';
+        series.current = series.total;
+      }
+      const movie = findMovie(app, id);
+      if (movie) movie.watch = 'seen';
+      s.overlay = null;
+      render(app);
+    },
+    markPlanned(app, el) {
+      const movie = findMovie(app, el.dataset.id);
+      if (movie) movie.watch = 'planned';
+      app.state.overlay = null;
+      render(app);
+    },
+    rate(app, el) {
+      const movie = findMovie(app, app.state.route.id);
+      if (!movie) return;
+      const value = Number(el.dataset.v);
+      movie.rating = movie.rating === value ? 0 : value;
+      render(app);
+    },
+    askDelete(app, el) {
+      app.state.overlay = { type: 'delete', id: el.dataset.id };
+      render(app);
+    },
+    confirmDelete(app, el) {
+      const s = app.state;
+      const id = el.dataset.id;
+      s.data.series = s.data.series.filter((x) => x.id !== id);
+      s.data.movies = s.data.movies.filter((x) => x.id !== id);
+      s.overlay = null;
+      if (s.route.name === 'detail' && s.route.id === id) s.route = { name: 'tab' };
+      render(app);
+    },
+    openTime(app, el) {
+      openTime(app, el.dataset.from);
+    },
+    timeCancel(app) {
+      const s = app.state;
+      if (s.route.from === 'add') {
+        s.route = { name: 'tab' };
+      } else {
+        s.route = { name: 'detail', id: s.route.id };
+      }
+      s.timeDraft = null;
+      render(app);
+    },
+    timeDone(app) {
+      const s = app.state;
+      const draft = s.timeDraft;
+      if (draft && s.route.from === 'add') {
+        const target = ensureDraft(app);
+        target.weekday = draft.weekday;
+        target.time = draft.time;
+        s.route = { name: 'tab' };
+      } else if (draft) {
+        const item = findSeries(app, s.route.id);
+        if (item) {
+          item.weekday = draft.weekday;
+          item.time = draft.time;
+        }
+        s.route = { name: 'detail', id: s.route.id };
+      }
+      s.timeDraft = null;
+      render(app);
+    },
+    pickWeek(app, el) {
+      const s = app.state;
+      if (!s.timeDraft) s.timeDraft = { weekday: 5, time: '20:00' };
+      s.timeDraft.weekday = Number(el.dataset.week);
+      render(app);
+    },
+    wheelPick(app, el) {
+      const s = app.state;
+      if (!s.timeDraft) s.timeDraft = { weekday: 5, time: '20:00' };
+      const parts = s.timeDraft.time.split(':');
+      if (el.dataset.col === 'hour') parts[0] = el.dataset.val;
+      else parts[1] = el.dataset.val;
+      s.timeDraft.time = parts[0] + ':' + parts[1];
+      const wheel = el.closest('.wheel');
+      if (wheel) {
+        const rows = Array.prototype.slice.call(wheel.querySelectorAll('.wheel-row'));
+        const index = rows.indexOf(el);
+        if (index >= 0) wheel.scrollTop = index * 44;
+      }
+      const preview = app.frame.querySelector('[data-time-preview]');
+      if (preview) preview.textContent = timePreview(app);
+    },
+    toggleFollow(app) {
+      const s = app.state;
+      s.pref = s.pref === 'system' ? s.theme : 'system';
+      render(app);
+    },
+    toggleDark(app) {
+      const s = app.state;
+      if (s.pref === 'system') return;
+      s.pref = s.pref === 'dark' ? 'light' : 'dark';
+      render(app);
+    },
+    toggleReminder(app) {
+      app.state.reminder = !app.state.reminder;
+      render(app);
+    },
+    dataInfo(app) {
+      app.state.overlay = { type: 'info', title: '数据导入与导出', message: '导出为 JSON 备份文件；导入时按作品名称合并，重复项不会覆盖已有进度。' };
+      render(app);
+    },
+    about(app) {
+      app.state.overlay = { type: 'info', title: 'ReelTrack', message: '版本 1.0.0 · 数据仅保存在本机，无需账号，也不会上传观看记录。' };
+      render(app);
+    }
+  };
+
+  /* ── Rendering ─────────────────────────────────────────────────── */
+  function initWheels(app) {
+    const wheels = app.frame.querySelectorAll('.wheel');
+    Array.prototype.forEach.call(wheels, function (wheel) {
+      const rows = Array.prototype.slice.call(wheel.querySelectorAll('.wheel-row'));
+      const index = rows.findIndex((r) => r.classList.contains('is-center'));
+      if (index > 0) wheel.scrollTop = index * 44;
+    });
+  }
+
+  function render(app) {
+    const s = app.state;
+    s.theme = s.pref === 'system' ? s.systemTheme : s.pref;
+    app.frame.dataset.theme = s.theme;
+    const viewKey = [s.route.name, s.route.id || '', s.tab, s.seriesType, s.seriesFilter].join('|');
+    const sameView = viewKey === app.viewKey;
+    const prevScroll = sameView ? ((app.content.querySelector('.app-scroll') || {}).scrollTop || 0) : 0;
+
+    let html;
+    if (s.route.name === 'detail') html = detailScreen(app);
+    else if (s.route.name === 'time') html = timeScreen(app);
+    else if (s.route.name === 'search') html = searchScreen(app);
+    else if (s.tab === 'series') html = seriesScreen(app);
+    else if (s.tab === 'movies') html = moviesScreen(app);
+    else if (s.tab === 'profile') html = profileScreen(app);
+    else html = homeScreen(app);
+
+    const overlayKey = s.overlay ? [s.overlay.type, s.overlay.id || '', s.overlay.editId || ''].join(':') : '';
+    const sameOverlay = !!overlayKey && overlayKey === app.overlayKey;
+    const prevSheetScroll = sameOverlay ? ((app.overlayRoot.querySelector('.sheet-body') || {}).scrollTop || 0) : 0;
+
+    app.content.innerHTML = html;
+    const scrollHost = app.content.querySelector('.app-scroll');
+    if (scrollHost && prevScroll) scrollHost.scrollTop = prevScroll;
+
+    const hideOverlay = s.route.name === 'time' && s.overlay && s.overlay.type === 'add';
+    app.overlayRoot.innerHTML = hideOverlay ? '' : overlayHtml(app);
+    if (sameOverlay) {
+      const first = app.overlayRoot.firstElementChild;
+      if (first) first.setAttribute('data-quiet', '');
+      const sheetBody = app.overlayRoot.querySelector('.sheet-body');
+      if (sheetBody && prevSheetScroll) sheetBody.scrollTop = prevSheetScroll;
+    }
+    app.viewKey = viewKey;
+    app.overlayKey = hideOverlay ? '' : overlayKey;
+    initWheels(app);
+  }
+
+  /* ── Events ────────────────────────────────────────────────────── */
+  function syncAddButton(app) {
+    const btn = app.frame.querySelector('[data-act="commitAdd"]');
+    if (!btn || !app.state.draft) return;
+    const ready = app.state.draft.title.trim().length > 0;
+    btn.classList.toggle('is-disabled', !ready);
+    btn.disabled = !ready;
+  }
+
+  function onInput(app, event) {
+    const target = event.target;
+    if (!target || !target.dataset) return;
+
+    if (target.dataset.input === 'q') {
+      app.state.q = target.value;
+      const field = app.frame.querySelector('.search-field');
+      if (field) field.classList.toggle('has-text', target.value.length > 0);
+      const host = app.frame.querySelector('[data-results]');
+      if (host) host.innerHTML = searchResults(app);
+      return;
+    }
+    if (target.dataset.field) {
+      if (!app.state.draft) return;
+      app.state.draft[target.dataset.field] = target.value;
+      syncAddButton(app);
+      return;
+    }
+    if (target.dataset.count === 'draft') {
+      app.state.draftCount = Number(target.value) || 0;
+      const item = findSeries(app, app.state.overlay.id);
+      const total = item ? item.total : 0;
+      const value = clamp(Number(app.state.draftCount), 0, total);
+      const sheet = app.frame.querySelector('.sheet');
+      const bar = sheet && sheet.querySelector('[data-draft-bar]');
+      const pctEl = sheet && sheet.querySelector('[data-draft-pct]');
+      const pct = total ? Math.round((value / total) * 100) : 0;
+      if (bar) bar.style.width = pct + '%';
+      if (pctEl) pctEl.textContent = pct + '%';
+    }
+  }
+
+  function onWheel(app, wheel) {
+    const rows = Array.prototype.slice.call(wheel.querySelectorAll('.wheel-row'));
+    if (!rows.length) return;
+    const index = clamp(Math.round(wheel.scrollTop / 44), 0, rows.length - 1);
+    rows.forEach((row, i) => row.classList.toggle('is-center', i === index));
+    const value = rows[index].dataset.val;
+    const d = app.state.timeDraft;
+    if (!d) return;
+    const parts = d.time.split(':');
+    if (wheel.dataset.wheel === 'hour') parts[0] = value;
+    else parts[1] = value;
+    d.time = parts[0] + ':' + parts[1];
+    const preview = app.frame.querySelector('[data-time-preview]');
+    if (preview) preview.textContent = timePreview(app);
+  }
+
+  function dispatch(app, event) {
+    const el = event.target.closest ? event.target.closest('[data-act]') : null;
+    if (!el) return;
+    const act = el.dataset.act;
+
+    if (act === 'dismiss') {
+      if (el.classList.contains('overlay') && event.target !== el) return;
+      app.state.overlay = null;
+      render(app);
+      return;
+    }
+    const fn = ACTIONS[act];
+    if (!fn) return;
+    event.preventDefault();
+    fn(app, el, event);
+  }
+
+  function bind(app) {
+    app.frame.addEventListener('click', (event) => dispatch(app, event));
+    app.frame.addEventListener('input', (event) => onInput(app, event));
+    app.frame.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !app.state.overlay) return;
+      app.state.overlay = null;
+      render(app);
+    });
+    app.frame.addEventListener('scroll', (event) => {
+      const target = event.target;
+      if (target && target.classList && target.classList.contains('wheel')) onWheel(app, target);
+    }, true);
+  }
+
+  /* ── Frame setup ───────────────────────────────────────────────── */
+  const GROUPS = { nav: 'frames-nav', detail: 'frames-detail', edit: 'frames-edit', state: 'frames-state', dark: 'frames-dark' };
+
+  const FRAMES = [
+    { group: 'nav', label: '01 · 首页', note: '正在观看、即将更新、待看与统计；统计只占一张小卡片，不抢视线。', scene: { tab: 'home' } },
+    { group: 'nav', label: '02 · 追剧（动漫）', note: '分段切换动漫 / 美剧，再按作品更新状态筛选；已看完默认折叠。', scene: { tab: 'series', seriesType: 'anime' } },
+    { group: 'nav', label: '03 · 追剧（美剧）', note: '《继承之战》已完结但只看到第 6 集，仍留在正在观看。', scene: { tab: 'series', seriesType: 'tv' } },
+    { group: 'nav', label: '04 · 电影（待看）', note: '电影只有名称、年份、时长与状态，没有任何进度元素。', scene: { tab: 'movies', movieFilter: 'planned' } },
+    { group: 'nav', label: '05 · 电影（已看）', note: '已看列表显示个人评分，可从任意入口移回待看。', scene: { tab: 'movies', movieFilter: 'seen' } },
+    { group: 'nav', label: '06 · 我的', note: '统计与设置使用标准分组列表；外观与更新提醒是开关，直接在列表里切换。', scene: { tab: 'profile' } },
+    { group: 'detail', label: '07 · 剧集详情', note: '大号集数可直接点击修改，加减按钮、进度条与百分比实时联动。', scene: { route: { name: 'detail', id: 'frieren' } } },
+    { group: 'detail', label: '08 · 电影详情', note: '电影详情只有年份、片长、可点选评分与状态，不出现剧集进度。', scene: { route: { name: 'detail', id: 'dune2' } } },
+    { group: 'edit', label: '09 · 添加作品', note: '切换类型即换字段；更新状态选「已完结」后，更新时间整组隐藏。', scene: { tab: 'home', overlay: { type: 'add' } } },
+    { group: 'edit', label: '10 · 编辑作品', note: '从更多菜单进入，字段全部预填；保存后直接回写原作品。', scene: { route: { name: 'detail', id: 'frieren' }, overlay: { type: 'add', editId: 'frieren' } } },
+    { group: 'edit', label: '11 · 编辑观看进度', note: '从详情点集数弹出；保存到最后一集会先要求确认，再移入已看完。', scene: { route: { name: 'detail', id: 'kusuriya' }, overlay: { type: 'progress' } } },
+    { group: 'edit', label: '12 · 更新时间设置', note: '从「编辑作品」进入：星期勾选 + 时分滚轮，完成即写回。', scene: { tab: 'home', overlay: { type: 'add', editId: 'frieren' }, route: { name: 'time', id: 'frieren', from: 'add' } } },
+    { group: 'state', label: '13 · 搜索', note: '输入即按标题过滤，结果按动漫 / 美剧 / 电影分组。', scene: { route: { name: 'search', q: '第二' } } },
+    { group: 'state', label: '14 · 空列表', note: '待看电影为空时说明原因，并给出唯一下一步。', scene: { tab: 'movies', movieFilter: 'planned', emptyMoviePlanned: true } },
+    { group: 'state', label: '15 · 标记已看完', note: '确认前不改动任何数据，确认后才进入已看完。', scene: { route: { name: 'detail', id: 'jujutsu' }, overlay: { type: 'complete' } } },
+    { group: 'state', label: '16 · 删除确认', note: '更多操作走 Action Sheet，删除再走一次危险确认。', scene: { tab: 'movies', movieFilter: 'planned', overlay: { type: 'delete', id: 'dune2' } } }
+  ];
+
+  /* The dark board repeats every screen with the dark token set, keeping the
+     same scenes so the two appearances stay directly comparable. */
+  const DARK_FRAMES = FRAMES.map((f) => ({
+    group: 'dark', theme: 'dark', label: f.label, note: '', scene: f.scene
+  }));
+
+  function makeState(scene, theme) {
+    const data = JSON.parse(JSON.stringify(SEED));
+    if (scene.emptyMoviePlanned) data.movies = data.movies.filter((m) => m.watch !== 'planned');
+    const state = {
+      pref: theme || 'light',
+      systemTheme: theme || 'light',
+      theme: theme || 'light',
+      reminder: true,
+      tab: scene.tab || 'home',
+      route: scene.route ? JSON.parse(JSON.stringify(scene.route)) : { name: 'tab' },
+      back: null,
+      seriesType: scene.seriesType || 'anime',
+      seriesFilter: 'all',
+      movieFilter: scene.movieFilter || 'planned',
+      overlay: scene.overlay ? JSON.parse(JSON.stringify(scene.overlay)) : null,
+      q: (scene.route && scene.route.q) || '',
+      doneOpen: false,
+      showAllPlanned: false,
+      draft: null,
+      draftCount: 0,
+      timeDraft: null,
+      data: data
+    };
+    if (state.route.name === 'detail') {
+      const item = data.series.find((x) => x.id === state.route.id);
+      if (item) state.draftCount = item.current;
+    }
+    if (state.route.name === 'time') {
+      const item = data.series.find((x) => x.id === state.route.id);
+      state.timeDraft = item
+        ? { weekday: item.weekday || 5, time: item.time || '20:00' }
+        : { weekday: 5, time: '20:00' };
+    }
+    return state;
+  }
+
+  function mount() {
+    FRAMES.concat(DARK_FRAMES).forEach((cfg) => {
+      const host = document.getElementById(GROUPS[cfg.group]);
+      if (!host) return;
+
+      const cell = document.createElement('div');
+      cell.className = 'frame-cell';
+
+      const clone = document.getElementById('phone-shell').content.cloneNode(true);
+      cell.appendChild(clone);
+
+      const cap = document.createElement('div');
+      cap.className = 'frame-cap';
+      const title = document.createElement('b');
+      title.textContent = cfg.label;
+      const note = document.createElement('span');
+      note.textContent = cfg.note;
+      cap.appendChild(title);
+      if (cfg.note) cap.appendChild(note);
+      cell.appendChild(cap);
+
+      host.appendChild(cell);
+
+      const frame = cell.querySelector('.phone-frame');
+      const app = {
+        frame: frame,
+        content: frame.querySelector('.phone-content'),
+        overlayRoot: frame.querySelector('.screen-overlay'),
+        state: makeState(cfg.scene, cfg.theme)
+      };
+      bind(app);
+      render(app);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mount);
+  } else {
+    mount();
+  }
+})();
+</script>
+</body>
+</html>
