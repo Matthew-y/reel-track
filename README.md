@@ -1,33 +1,44 @@
 # ReelTrack
 
-影视观看记录 App。同一套业务、两份实现：
+影视观看记录 App。同一套业务、三份实现：
 
 | 目录 | 技术栈 | 说明 |
 |---|---|---|
-| `apps/flutter/` | Flutter 3.47 / Dart 3.13 | 跨平台版（iOS / Android / macOS），界面按 shadcn/ui 规范 |
+| `apps/android/` | Kotlin / Jetpack Compose / Material 3 | Android 原生版，界面按 `docs/design/compose-material3.html` 实现 |
+| `apps/flutter/` | Flutter 3.47 / Dart 3.13 | 早期跨平台版（iOS / Android / macOS），界面按 shadcn/ui 规范 |
 | `apps/swift-ios/` | SwiftUI / iOS 18 | iOS 原生版，界面来自 Open Design 的 iOS 18 设计稿 |
 
-两者共用同一份备份格式、同一套种子数据、同一张 1024 图标。
+三者共用同一份备份格式、同一套种子数据、同一张 1024 图标。
 
 ## 目录
 
 ```
 apps/
-  flutter/          跨平台 App（自带 ios/ android/ macos/ web/）
+  android/          Kotlin + Jetpack Compose 原生 App（Gradle 工程）
+  flutter/          早期跨平台 App（自带 ios/ android/ macos/ web/）
   swift-ios/        SwiftUI 工程（project.yml + xcodegen 生成 xcodeproj）
 shared/
   assets/app-icon/  icon-light-1024.png / icon-dark-1024.png —— 图标唯一定义
-  fixtures/         backup-v1.json —— Swift 真实导出的备份，两端测试共读
+  fixtures/         backup-v1.json —— Swift 真实导出的备份，三端测试共读
 docs/design/        设计令牌、逐屏规范、组件契约、历史评审记录
 scripts/            sync-icons.sh（图标生成/校验）、gen-backup-fixture.sh
-Makefile            两个 App 的构建与测试入口
+Makefile            三个 App 的构建与测试入口
 ```
 
 ## 快速开始
 
 ```bash
 make setup          # flutter pub get + xcodegen generate
+make android-check  # Android 单测 + debug APK
 make help           # 查看全部目标
+```
+
+**Android 原生**
+
+```bash
+cd apps/android
+./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest  # 数据层：备份 / 导入归一化 / 进度规则
 ```
 
 **Flutter**
@@ -54,6 +65,7 @@ make interop        # 两端互读 shared/fixtures/backup-v1.json
 
 | 目标 | 内容 |
 |---|---|
+| `make android-check` | Android：11 条数据层单测 + debug 打包 |
 | `make flutter-test` | 39 条：数据层、交互、10 张 golden、时钟校准、跨端 |
 | `make flutter-golden` | 重新生成 `apps/flutter/test/goldens/*.png` |
 | `make ios-test` | XCTest：备份导入导出 9 条 + 跨端互读 4 条 |

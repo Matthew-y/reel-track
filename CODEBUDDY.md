@@ -4,12 +4,14 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 ## 仓库性质
 
-ReelTrack 是影视观看记录 App 的 monorepo，**同一套业务、两份互不共享代码的实现**：
+ReelTrack 是影视观看记录 App 的 monorepo，**同一套业务、三份互不共享代码的实现**：
 
-- `apps/flutter/`：Flutter 3.47 / Dart 3.13，UI 按 shadcn/ui（new-york · zinc）重做。
+- `apps/android/`：Kotlin / Jetpack Compose / Material 3，当前 Android 原生实现，UI 按 `docs/design/compose-material3.html`。
+- `apps/flutter/`：Flutter 3.47 / Dart 3.13，早期跨平台版，UI 按 shadcn/ui（new-york · zinc）。
 - `apps/swift-ios/`：SwiftUI / iOS 18 原生版，UI 来自设计稿。
 
-两端只通过三样东西保持一致：**备份 JSON 格式**、**种子数据**、**App 图标源文件**。改业务规则时通常要同步改两端（`apps/flutter/lib/data/` 与 `apps/swift-ios/ReelTrack/{Models,Store}/`），并跑跨端测试验证。
+三端只通过三样东西保持一致：**备份 JSON 格式**、**种子数据**、**App 图标源文件**。改业务规则时要同步改三端（`apps/android/.../data/`、`apps/flutter/lib/data/`、`apps/swift-ios/ReelTrack/{Models,Store}/`）。
+
 
 ## 常用命令
 
@@ -19,7 +21,22 @@ ReelTrack 是影视观看记录 App 的 monorepo，**同一套业务、两份互
 make setup            # flutter pub get + xcodegen generate
 make check            # 提交前全量：Flutter 测试 + iOS 构建 + 图标一致性
 make interop          # 两端互读 shared/fixtures/backup-v1.json
+make android-check    # Android 单测 + debug APK
 ```
+
+### Android 原生
+
+```bash
+cd apps/android
+./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest  # BackupTest + LibraryTest（11 条）
+./gradlew :app:installDebug       # 安装到已连接设备/模拟器
+```
+
+- Gradle 9.3.1 / AGP 9.1 / Kotlin 2.4 / Compose BOM 2025.06.01；compileSdk 36、minSdk 26。
+- `android.newDsl=false` 与 `android.builtInKotlin=false` 是为了让 AGP 9 继续使用外部 Kotlin 插件，不要删。
+- 本机 Android SDK 路径写在 `apps/android/local.properties`（已忽略）。
+- 页面入口 `MainActivity` → `ui/AppRoot`；状态机 `ui/MainViewModel`；纯业务层 `data/Library`；备份 `data/Backup`。
 
 ### Flutter
 
@@ -138,7 +155,7 @@ ReelTrackUITests/
 
 ## 共享契约（跨端改动必须同步）
 
-`apps/flutter/lib/data/backup.dart` 与 `apps/swift-ios/ReelTrack/Store/Backup.swift` 必须保持同构：
+`apps/android/app/src/main/java/com/chao/reeltrack/android/data/Backup.kt`、`apps/flutter/lib/data/backup.dart` 与 `apps/swift-ios/ReelTrack/Store/Backup.swift` 必须保持同构：
 
 ```json
 { "app": "ReelTrack", "version": 1, "exportedAt": "2026-11-28T16:54:47Z",

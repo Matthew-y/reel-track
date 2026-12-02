@@ -5,6 +5,7 @@
 
 FLUTTER_DIR := apps/flutter
 SWIFT_DIR   := apps/swift-ios
+ANDROID_DIR := apps/android
 # 本机只装了 iOS 18.6 运行时；不写 OS 时 xcodebuild 会去找 latest(26.x) 从而匹配失败。
 # 换设备：make ios-test SIM='platform=iOS Simulator,name=iPhone 16e,OS=18.6'
 SIM         ?= platform=iOS Simulator,name=iPhone 16 Pro,OS=18.6
@@ -13,7 +14,7 @@ SWIFTFLAGS  := OTHER_SWIFT_FLAGS="-disable-sandbox"
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup icons icons-check fixture \
+.PHONY: help setup icons icons-check fixture android-build android-test android-check \
         flutter-get flutter-analyze flutter-test flutter-golden flutter-interop \
         ios-generate ios-build ios-test ios-interop \
         interop check
@@ -66,6 +67,16 @@ ios-interop: ## 只跑跨端互读用例
 	cd $(SWIFT_DIR) && xcodebuild test -scheme ReelTrack -destination '$(SIM)' \
 		-derivedDataPath $(DD) $(SWIFTFLAGS) \
 		-only-testing:ReelTrackTests/BackupInteropTests
+
+# ── Android 原生（Kotlin + Compose） ───────────────────────────────────────
+
+android-build: ## 编译 Android debug APK
+	cd $(ANDROID_DIR) && ./gradlew :app:assembleDebug
+
+android-test: ## Android 数据层单元测试
+	cd $(ANDROID_DIR) && ./gradlew :app:testDebugUnitTest
+
+android-check: android-test android-build ## Android 单测 + 打包
 
 # ── 组合 ─────────────────────────────────────────────────────────────────
 
