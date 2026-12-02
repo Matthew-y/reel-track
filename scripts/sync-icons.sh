@@ -35,22 +35,13 @@ copy() { # copy <源图> <目标相对路径>
   cp "$1" "$OUT/$2"
 }
 
-# ── iOS：iOS 18 单尺寸（1024）+ dark 变体，两个 App 同格式 ──────────────
-for app in \
-  "apps/swift-ios/ReelTrack/Assets.xcassets/AppIcon.appiconset" \
-  "apps/flutter/ios/Runner/Assets.xcassets/AppIcon.appiconset"; do
-  copy "$LIGHT" "$app/icon-light-1024.png"
-  copy "$DARK" "$app/icon-dark-1024.png"
-done
-
-# ── macOS：16/32/64/128/256/512/1024（对应 1x 与 2x） ────────────────────
-MACOS="apps/flutter/macos/Runner/Assets.xcassets/AppIcon.appiconset"
-for n in 16 32 64 128 256 512 1024; do
-  resize "$LIGHT" "$n" "$MACOS/app_icon_$n.png"
-done
+# ── iOS：iOS 18 单尺寸（1024）+ dark 变体 ───────────────────────────────
+APP="apps/swift-ios/ReelTrack/Assets.xcassets/AppIcon.appiconset"
+copy "$LIGHT" "$APP/icon-light-1024.png"
+copy "$DARK" "$APP/icon-dark-1024.png"
 
 # ── Android：mipmap 五档密度 ────────────────────────────────────────────
-ANDROID="apps/flutter/android/app/src/main/res"
+ANDROID="apps/android/app/src/main/res"
 for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   resize "$LIGHT" "${pair##*:}" "$ANDROID/mipmap-${pair%%:*}/ic_launcher.png"
 done

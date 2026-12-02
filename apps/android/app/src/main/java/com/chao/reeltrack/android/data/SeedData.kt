@@ -1,6 +1,6 @@
 package com.chao.reeltrack.android.data
 
-/** 与 Flutter / Swift 两端逐条一致的种子数据。 */
+/** 与 Swift 版逐条一致的种子数据。 */
 object SeedData {
     val series: List<Series> = listOf(
         Series("frieren", MediaKind.Anime, "葬送的芙莉莲", 2023, 28, 12, SeriesWatch.Watching, ReleaseState.Releasing, 5, "20:00"),

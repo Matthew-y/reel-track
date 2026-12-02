@@ -5,13 +5,9 @@
 **/xcuserdata/
 *.xcuserstate
 
-# Swift 工程构建产物（Flutter 侧的 build/ 由 apps/flutter/.gitignore 覆盖，
-# 这里不要写 /build/，那只会匹配仓库根）
+# Swift 工程构建产物（这里不要写 /build/，那只会匹配仓库根）
 /apps/swift-ios/build/
 /apps/swift-ios/DerivedData/
-
-# golden / 截图测试的失败产物
-**/test/failures/
 
 # 图标生成脚本的临时产物
 /tmp-icons/

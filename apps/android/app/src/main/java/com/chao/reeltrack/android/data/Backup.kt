@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * 与 Flutter / Swift 版同构的备份格式 v1。
+ * 与 Swift 版同构的备份格式 v1。
  *
  * 两个跨端细节：
  * - 剧集更新时间字段名是 [airTime]（Swift 属性名），读取时兼容旧的 time

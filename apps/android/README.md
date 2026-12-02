@@ -1,7 +1,7 @@
 # ReelTrack · Android 原生
 
 Kotlin + Jetpack Compose 实现，界面依据 `docs/design/compose-material3.html`。
-与 Flutter / Swift 版共享备份格式、种子数据和 App 图标。
+与 Swift 版共享备份格式、种子数据和 App 图标。
 
 ## 构建
 
@@ -40,4 +40,4 @@ app/src/main/java/com/chao/reeltrack/android/
 - 导入按标题合并（忽略大小写和首尾空白，剧集再区分动漫/美剧），同名跳过、不覆盖进度。
 - 业务不变式：已看完 ⇒ 集数置满、更新状态已完结、清空更新时间；待看 ⇒ 集数归零；
   进度 clamp 到 `0..total`；电影评分 clamp `0..5` 并取 0.5 步进。
-- App 图标由 `shared/assets/app-icon/` 生成，mipmap 与 Flutter Android 版一致。
+- App 图标由 `shared/assets/app-icon/` 生成，mipmap 由共享图标源生成。

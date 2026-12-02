@@ -1,11 +1,11 @@
 import XCTest
 @testable import ReelTrack
 
-/// 跨端互读：读 Flutter 版共用的那份 fixture。
+/// 跨端互读：读取与 Android 版共用的那份 fixture。
 ///
 /// `shared/fixtures/backup-v1.json` 由 `scripts/gen-backup-fixture.sh`
-/// 用本工程的 `makeBackupData()` 真实导出，Flutter 侧的
-/// `test/cross_interop_test.dart` 读的是同一个文件。
+/// 用本工程的 `makeBackupData()` 真实导出，Android 侧的
+/// Android 的 `BackupTest` 读的是同一个文件。
 @MainActor
 final class BackupInteropTests: XCTestCase {
     private var suiteName = ""
